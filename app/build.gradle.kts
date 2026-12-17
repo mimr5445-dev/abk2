@@ -1,4 +1,5 @@
 import com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesStrategy
+import java.util.Properties
 
 plugins {
   alias(libs.plugins.android.application)
@@ -11,7 +12,7 @@ plugins {
 // Single source of truth for the release version. Every update must use a
 // HIGHER versionCode so Android installs it on top of the existing app.
 // Bump it with: python3 tools/prepare_release.py <versionName>
-val appVersionProps = java.util.Properties().apply {
+val appVersionProps = Properties().apply {
   val f = rootProject.file("version.properties")
   if (f.exists()) f.inputStream().use { load(it) }
 }
