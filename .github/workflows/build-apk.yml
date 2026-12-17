@@ -21,7 +21,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Set up JDK 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "21"
@@ -48,9 +48,21 @@ jobs:
         env:
           KEYSTORE_PATH: ${{ github.workspace }}/keystore/release.jks
         run: |
+          set -uo pipefail
           export STORE_PASSWORD=$(grep -E '^storePassword=' keystore/credentials.properties | cut -d= -f2-)
           export KEY_PASSWORD=$(grep -E '^keyPassword=' keystore/credentials.properties | cut -d= -f2-)
-          ./gradlew :app:assembleRelease --stacktrace --no-daemon
+          ./gradlew :app:assembleRelease --stacktrace --no-daemon 2>&1 | tee gradle-build.log
+          status=${PIPESTATUS[0]}
+          if [ "$status" -ne 0 ]; then
+            echo "::error::Gradle build failed (exit $status). $(tail -n 3 gradle-build.log | tr '\n' '|' | cut -c1-400)"
+            {
+              echo '#### ❌ Gradle build output (tail)'
+              echo '```'
+              tail -n 120 gradle-build.log
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit "$status"
+          fi
 
       - name: Verify unified signature and version
         id: apk
