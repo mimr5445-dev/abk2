@@ -54,7 +54,10 @@ jobs:
           ./gradlew :app:assembleRelease --stacktrace --no-daemon 2>&1 | tee gradle-build.log
           status=${PIPESTATUS[0]}
           if [ "$status" -ne 0 ]; then
-            echo "::error::Gradle build failed (exit $status). $(tail -n 3 gradle-build.log | tr '\n' '|' | cut -c1-400)"
+            KERR=$(grep -E '^e: |error: |Cause|Exception' gradle-build.log | head -c 1400 | tr '\n' '|')
+            ERR=$(awk '/What went wrong/,/Try:/' gradle-build.log | grep -v '^\s*\*$' | head -c 2000 | tr '\n' '|')
+            if [ -z "$ERR" ]; then ERR=$(tail -c 2000 gradle-build.log | tr '\n' '|'); fi
+            echo "::error::Gradle build failed (exit $status): $KERR ~~ $ERR"
             {
               echo '#### ❌ Gradle build output (tail)'
               echo '```'
