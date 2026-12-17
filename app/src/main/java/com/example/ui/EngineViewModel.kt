@@ -33,7 +33,8 @@ import java.util.Locale
 enum class AppTab(val route: String) {
     PREVIEW("preview"),
     FRONTLINE("frontline"),
-    DIAGNOSTICS("diagnostics")
+    DIAGNOSTICS("diagnostics"),
+    UPDATES("updates")
 }
 
 data class EngineUiState(

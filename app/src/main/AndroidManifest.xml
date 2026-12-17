@@ -6,6 +6,10 @@
         android:glEsVersion="0x00020000"
         android:required="true" />
 
+    <!-- تحديثات داخل التطبيق: تنزيل التحديث فقط وتثبيته فوق التطبيق -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
     <application
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
@@ -26,6 +30,30 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- يتيح للمثبّت قراءة حزمة التحديث من مساحة الكاش -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.update.provider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/update_provider_paths" />
+        </provider>
+
+        <!-- يستقبل نتيجة جلسة تثبيت التحديث -->
+        <receiver
+            android:name=".update.InstallResultReceiver"
+            android:exported="false" />
     </application>
+
+    <!-- يسمح برؤية مثبّت الحزم عند إرسال حزمة التحديث للتثبيت -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:mimeType="application/vnd.android.package-archive" />
+        </intent>
+    </queries>
 
 </manifest>

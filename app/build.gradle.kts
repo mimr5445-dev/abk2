@@ -8,6 +8,18 @@ plugins {
   alias(libs.plugins.google.services)
 }
 
+// Single source of truth for the release version. Every update must use a
+// HIGHER versionCode so Android installs it on top of the existing app.
+// Bump it with: python3 tools/prepare_release.py <versionName>
+val appVersionProps = java.util.Properties().apply {
+  val f = rootProject.file("version.properties")
+  if (f.exists()) f.inputStream().use { load(it) }
+}
+val appVersionCode: Int = (findProperty("VERSION_CODE") as? String)?.toIntOrNull()
+  ?: appVersionProps.getProperty("VERSION_CODE")?.toIntOrNull() ?: 1
+val appVersionName: String = (findProperty("VERSION_NAME") as? String)
+  ?: appVersionProps.getProperty("VERSION_NAME") ?: "1.0.0"
+
 android {
   namespace = "com.example"
   compileSdk { version = release(36) { minorApiLevel = 1 } }
@@ -16,8 +28,11 @@ android {
     applicationId = "com.aistudio.enginepreview.k7m2rx.kcbvld"
     minSdk = 24
     targetSdk = 36
-    versionCode = 1
-    versionName = "1.0"
+    versionCode = appVersionCode
+    versionName = appVersionName
+
+    // Where the in-app updater looks for update.json (GitHub Releases).
+    buildConfigField("String", "UPDATE_REPO", "\"mimr5445-dev/abk2\"")
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }

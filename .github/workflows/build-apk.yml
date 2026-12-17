@@ -1,0 +1,160 @@
+name: Build, Sign & Release APK
+
+# يبني التطبيق ويوقّعه بمفتاح التوقيع الموحد (keystore/release.jks)
+# ثم ينشره كإصدار GitHub Release مع رقعة دلتا (التحديث فقط) وملف update.json.
+on:
+  push:
+    branches: ["**"]
+    paths-ignore:
+      - "**.md"
+      - ".gitignore"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK licenses
+        run: |
+          if [ -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]; then
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          fi
+
+      - name: Read version
+        id: ver
+        run: |
+          code=$(grep -E '^VERSION_CODE=' version.properties | cut -d= -f2 | tr -d '[:space:]')
+          name=$(grep -E '^VERSION_NAME=' version.properties | cut -d= -f2 | tr -d '[:space:]')
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "### 📦 بناء الإصدار v$name (versionCode $code)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Run delta toolchain tests
+        run: python3 tools/test_delta.py
+
+      - name: Build signed release APK
+        env:
+          KEYSTORE_PATH: ${{ github.workspace }}/keystore/release.jks
+        run: |
+          export STORE_PASSWORD=$(grep -E '^storePassword=' keystore/credentials.properties | cut -d= -f2-)
+          export KEY_PASSWORD=$(grep -E '^keyPassword=' keystore/credentials.properties | cut -d= -f2-)
+          ./gradlew :app:assembleRelease --stacktrace --no-daemon
+
+      - name: Verify unified signature and version
+        id: apk
+        run: |
+          set -euo pipefail
+          APK=$(ls app/build/outputs/apk/release/*.apk | head -n 1)
+          echo "path=$APK" >> "$GITHUB_OUTPUT"
+
+          # 1) signature check: the APK MUST be signed with the unified release key
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)
+          "$APKSIGNER" verify --print-certs "$APK" | tee certs.txt
+          APKSIG=$(grep -m1 'Signer #1 certificate SHA-256 digest' certs.txt | awk '{print $NF}' | tr '[:upper:]' '[:lower:]')
+          STOREPASS=$(grep -E '^storePassword=' keystore/credentials.properties | cut -d= -f2-)
+          KTSIG=$(keytool -list -keystore keystore/release.jks -storepass "$STOREPASS" -alias upload 2>/dev/null \
+                  | grep -i 'SHA256:' | head -n 1 | awk '{print $NF}' | tr -d ':' | tr '[:upper:]' '[:lower:]')
+          echo "APK cert : $APKSIG"
+          echo "keystore : $KTSIG"
+          if [ "$APKSIG" != "$KTSIG" ]; then
+            echo "::error::APK is NOT signed with the unified release key — updates would not install on top!"
+            exit 1
+          fi
+
+          # 2) version sanity
+          if command -v aapt >/dev/null 2>&1 || AAPT=$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort -V | tail -n 1); then
+            BADGING=$("${AAPT:-aapt}" dump badging "$APK" || true)
+            echo "$BADGING" | grep -o "versionCode='[^']*'" || true
+            echo "$BADGING" | grep -o "versionName='[^']*'" || true
+          fi
+          {
+            echo '#### ✅ التوقيع موحّد'
+            echo "\`\`\`"
+            echo "certificate SHA-256: $APKSIG"
+            echo "\`\`\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Find previous release (delta base)
+        id: prev
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set +e
+          CUR_TAG="v${{ steps.ver.outputs.name }}"
+          PREV_TAG=$(gh release list --limit 30 --exclude-drafts --exclude-pre-releases \
+            --json tagName,publishedAt --jq 'sort_by(.publishedAt) | last | .tagName // empty' 2>/dev/null)
+          if [ -n "$PREV_TAG" ] && [ "$PREV_TAG" != "$CUR_TAG" ]; then
+            mkdir -p prev
+            gh release download "$PREV_TAG" --pattern '*.apk' --dir prev 2>/dev/null
+            PREV_APK=$(ls prev/*.apk 2>/dev/null | head -n 1)
+            if [ -n "$PREV_APK" ]; then
+              echo "tag=$PREV_TAG" >> "$GITHUB_OUTPUT"
+              echo "apk=$PREV_APK" >> "$GITHUB_OUTPUT"
+              echo "### 🧩 قاعدة الدلتا: $PREV_TAG" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          fi
+          exit 0
+
+      - name: Prepare release assets (delta patch + update.json)
+        run: |
+          set -euo pipefail
+          ARGS=(--repo "$GITHUB_REPOSITORY"
+                --tag "v${{ steps.ver.outputs.name }}"
+                --version-code "${{ steps.ver.outputs.code }}"
+                --version-name "${{ steps.ver.outputs.name }}"
+                --new "${{ steps.apk.outputs.path }}"
+                --out dist)
+          if [ -n "${{ steps.prev.outputs.apk }}" ]; then
+            ARGS+=(--old "${{ steps.prev.outputs.apk }}" --old-tag "${{ steps.prev.outputs.tag }}")
+          fi
+          python3 tools/release_assets.py "${ARGS[@]}"
+          {
+            echo '#### 📦 حزم الإصدار'
+            echo "\`\`\`"
+            ls -la dist/ | tail -n +2
+            echo "\`\`\`"
+            echo "**update.json:**"
+            echo "\`\`\`json"
+            cat dist/update.json
+            echo "\`\`\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="v${{ steps.ver.outputs.name }}"
+          NOTES="تطبيق EnginePreview $TAG — versionCode ${{ steps.ver.outputs.code }}."
+          NOTES="$NOTES
+          
+- موقَّع بمفتاح التوقيع الموحد: يُثبَّت كتحديث فوق أي إصدار سابق بنفس التوقيع دون فقد البيانات.
+- بعد أول تثبيت، يمكن للتطبيق تنزيل التحديث فقط (رقعة دلتا من ملف \`update-*.patch\`) وتوليده فوق النسخة الحالية بدل تنزيل التطبيق كاملًا.
+- المصدر الرسمي للتحديثات داخل التطبيق: \`update.json\` المرفق بهذا الإصدار."
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber
+          else
+            gh release create "$TAG" --target "$GITHUB_SHA" --title "EnginePreview $TAG" --notes "$NOTES" dist/*
+          fi
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: enginepreview-v${{ steps.ver.outputs.name }}
+          path: |
+            dist/
+            app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 90

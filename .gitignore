@@ -17,3 +17,8 @@ local.properties
 .env
 debug.keystore
 .android-preview/
+.venv-jdk/
+dist/
+prev/
+
+__pycache__/

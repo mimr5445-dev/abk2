@@ -11,9 +11,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Analytics
 import androidx.compose.material.icons.filled.MilitaryTech
+import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.ViewInAr
 import androidx.compose.material.icons.outlined.Analytics
 import androidx.compose.material.icons.outlined.MilitaryTech
+import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material.icons.outlined.ViewInAr
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -44,6 +46,7 @@ import com.example.ui.screens.BattleHudOverlay
 import com.example.ui.screens.DiagnosticsScreen
 import com.example.ui.screens.MissionSelectScreen
 import com.example.ui.screens.PreviewScreenOverlay
+import com.example.ui.screens.UpdatesScreen
 
 @Composable
 fun EnginePreviewApp(
@@ -125,6 +128,8 @@ fun EnginePreviewApp(
                             },
                             onCycleSubsystem = viewModel::cycleSubsystemMark
                         )
+
+                        AppTab.UPDATES -> UpdatesScreen()
                     }
                 }
             }
@@ -207,10 +212,12 @@ private fun AppTab.labelRes(): Int = when (this) {
     AppTab.PREVIEW -> R.string.nav_preview
     AppTab.FRONTLINE -> R.string.nav_frontline
     AppTab.DIAGNOSTICS -> R.string.nav_diagnostics
+    AppTab.UPDATES -> R.string.nav_updates
 }
 
 private fun AppTab.icon(selected: Boolean): ImageVector = when (this) {
     AppTab.PREVIEW -> if (selected) Icons.Filled.ViewInAr else Icons.Outlined.ViewInAr
     AppTab.FRONTLINE -> if (selected) Icons.Filled.MilitaryTech else Icons.Outlined.MilitaryTech
     AppTab.DIAGNOSTICS -> if (selected) Icons.Filled.Analytics else Icons.Outlined.Analytics
+    AppTab.UPDATES -> if (selected) Icons.Filled.SystemUpdate else Icons.Outlined.SystemUpdate
 }

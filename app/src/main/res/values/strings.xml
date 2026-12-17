@@ -5,6 +5,7 @@
     <string name="nav_preview">المعاينة</string>
     <string name="nav_frontline">القيادة</string>
     <string name="nav_diagnostics">التشخيص</string>
+    <string name="nav_updates">التحديثات</string>
 
     <!-- Viewport HUD -->
     <string name="hud_toggle_stats">إظهار أو إخفاء مخطط الأداء</string>
@@ -98,4 +99,26 @@
     <string name="diag_status_pending">بانتظار الفحص</string>
     <string name="diag_status_pass">ناجح</string>
     <string name="diag_status_issue">يحتاج مراجعة</string>
+
+    <!-- In-app Updates -->
+    <string name="updates_title">التحديثات</string>
+    <string name="updates_subtitle">تُثبَّت التحديثات فوق النسخة الحالية بنفس توقيع التطبيق — نزّل التحديث فقط دون التطبيق كاملًا، ودون فقد أي بيانات.</string>
+    <string name="updates_current_version">الإصدار الحالي</string>
+    <string name="updates_check">فحص التحديثات</string>
+    <string name="updates_checking">جارٍ البحث عن تحديث…</string>
+    <string name="updates_uptodate">أنت على أحدث إصدار (%1$s)</string>
+    <string name="updates_available_version">يتوفر الإصدار %1$s (versionCode %2$d)</string>
+    <string name="updates_patch_badge">✓ تنزيل التحديث فقط (رقعة دلتا) — يُطبَّق فوق التطبيق الحالي</string>
+    <string name="updates_full_badge">تنزيل حزمة التحديث الكاملة</string>
+    <string name="updates_size_label">حجم التنزيل: %1$s</string>
+    <string name="updates_download">تنزيل التحديث</string>
+    <string name="updates_downloading">جارٍ تنزيل التحديث…</string>
+    <string name="updates_ready">التحديث جاهز للتثبيت</string>
+    <string name="updates_patch_applied">تم بناء التحديث من رقعة دلتا فوق تطبيقك الحالي — لن يتم إعادة تنزيل التطبيق كاملًا.</string>
+    <string name="updates_full_downloaded">تم تنزيل حزمة التحديث الكاملة.</string>
+    <string name="updates_install">تثبيت فوق التطبيق</string>
+    <string name="updates_installing">اتبع تعليمات المثبّت لإتمام التحديث…</string>
+    <string name="updates_error_title">تعذّر إتمام التحديث</string>
+    <string name="updates_retry">إعادة المحاولة</string>
+    <string name="updates_signature_note">يتحقق التطبيق من توقيع كل تحديث قبل التثبيت: يجب أن يطابق توقيع التطبيق الحالي، فيُثبَّت فوقه مباشرة وتبقى بياناتك محفوظة.</string>
 </resources>
