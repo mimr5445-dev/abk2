@@ -1,0 +1,101 @@
+<resources>
+    <string name="app_name">EnginePreview</string>
+
+    <!-- Navigation -->
+    <string name="nav_preview">المعاينة</string>
+    <string name="nav_frontline">القيادة</string>
+    <string name="nav_diagnostics">التشخيص</string>
+
+    <!-- Viewport HUD -->
+    <string name="hud_toggle_stats">إظهار أو إخفاء مخطط الأداء</string>
+    <string name="hud_open_inspector">فتح إعدادات المحرك</string>
+    <string name="hud_close_inspector">إغلاق إعدادات المحرك</string>
+    <string name="hud_reset_camera">إعادة ضبط الكاميرا</string>
+    <string name="hud_zoom_in">تكبير</string>
+    <string name="hud_zoom_out">تصغير</string>
+    <string name="hud_hint_orbit">اسحب للتدوير • قرّب بإصبعين</string>
+    <string name="hud_wireframe">الشبكة الهندسية</string>
+    <string name="hud_auto_orbit">دوران تلقائي</string>
+    <string name="hud_lod_level">مستوى التفاصيل (LOD)</string>
+    <string name="hud_lod_low">منخفض</string>
+    <string name="hud_lod_med">متوسط</string>
+    <string name="hud_lod_high">مرتفع</string>
+    <string name="hud_sun_angle">زاوية الشمس</string>
+    <string name="hud_metallic">المعدنية (Metallic)</string>
+    <string name="hud_roughness">الخشونة (Roughness)</string>
+    <string name="hud_camera_orbit">مدارية</string>
+    <string name="hud_camera_follow">تتبع المركبة</string>
+    <string name="hud_trigger_explosion">إطلاق انفجار</string>
+    <string name="hud_particle_budget">كثافة الجسيمات</string>
+    <string name="hud_scene_controls">أدوات المشهد والمحرك</string>
+    <string name="hud_triangles_label">مثلث</string>
+    <string name="hud_draws_label">رسم</string>
+    <string name="hud_particles_label">جسيم</string>
+
+    <!-- Preview Scenes -->
+    <string name="scene_planet_name">الكوكب والغلاف</string>
+    <string name="scene_planet_desc">كرة إيكوسفيرية بتضاريس قارية، محيط عاكس، سحب متحركة، وهالة غلاف جوي بتأثير Fresnel.</string>
+    <string name="scene_terrain_name">التضاريس و LOD</string>
+    <string name="scene_terrain_desc">شبكة ارتفاعات إجرائية بدرجات تفاصيل متعددة وتظليل حسب الميل مع مسطح مائي متحرك.</string>
+    <string name="scene_materials_name">المواد والإضاءة</string>
+    <string name="scene_materials_desc">مصفوفة اختبار إضاءة PBR بتدرج المعدنية والخشونة تحت ضوء شمسي وملء جانبي.</string>
+    <string name="scene_vehicle_name">نظام المركبات</string>
+    <string name="scene_vehicle_desc">دبابة مجنزرة ومدرعة بسداسية عجلات تتحرك فوق التضاريس مع كاميرا تتبع وغبار خلفي.</string>
+    <string name="scene_vfx_name">المؤثرات VFX</string>
+    <string name="scene_vfx_desc">مولّد جسيمات فوري للنار والدخان والغبار والشرر مع انفجارات تفاعلية لاختبار الضغط.</string>
+
+    <!-- Frontline Command -->
+    <string name="frontline_title">Frontline Command</string>
+    <string name="frontline_subtitle">لعبة تكتيكية ثلاثية الأبعاد مبنية مباشرة على نواة EnginePreview</string>
+    <string name="frontline_qa_unlock">فتح جميع المهمات للفحص</string>
+    <string name="frontline_launch">بدء المهمة</string>
+    <string name="frontline_locked">أكمل المهمة السابقة</string>
+    <string name="frontline_completed">مكتملة</string>
+    <string name="frontline_all_units">الكل</string>
+    <string name="frontline_barrage">قصف مدفعي</string>
+    <string name="frontline_barrage_hint">اضغط على الخريطة لتحديد هدف القصف</string>
+    <string name="frontline_order_hint">اختر وحدة ثم اضغط على الأرض للتحرك والاشتباك</string>
+    <string name="frontline_pause">إيقاف مؤقت</string>
+    <string name="frontline_resume">استئناف</string>
+    <string name="frontline_restart">إعادة المهمة</string>
+    <string name="frontline_exit">العودة للمهمات</string>
+    <string name="frontline_next_mission">المهمة التالية</string>
+    <string name="frontline_victory_title">انتصار تكتيكي</string>
+    <string name="frontline_defeat_title">فشلت العملية</string>
+    <string name="frontline_allies_label">حلفاء</string>
+    <string name="frontline_enemies_label">أعداء</string>
+
+    <!-- Missions -->
+    <string name="mission_river_title">معركة عبور النهر</string>
+    <string name="mission_river_desc">اعبر الجسرين بقواتك المدرعة واستولِ على الضفة المقابلة بعد تدمير الدفاعات.</string>
+    <string name="mission_river_env">سهل نهري وجسور</string>
+
+    <string name="mission_naval_title">الحصار البحري</string>
+    <string name="mission_naval_desc">نفّذ مناورة التفاف بالمدمرات والزوارق السريعة لكسر طوق السفن المعادية.</string>
+    <string name="mission_naval_env">ممر بحري وجزر</string>
+
+    <string name="mission_desert_title">العاصفة المدرعة في الصحراء</string>
+    <string name="mission_desert_desc">تقدّم برتل الدبابات الثقيلة عبر الكثبان الرملية واحسم الاشتباك عند التل الأوسط.</string>
+    <string name="mission_desert_env">صحراء وكثبان رملية</string>
+
+    <!-- Diagnostics -->
+    <string name="diag_title">التحقق والأداء الفعلي</string>
+    <string name="diag_subtitle">قراءات مباشرة من عتاد جهازك (GPU / RAM / الحرارة)</string>
+    <string name="diag_gpu_card_title">بطاقة الرسوم والعتاد</string>
+    <string name="diag_live_metrics">القياس الحي للإطارات</string>
+    <string name="diag_fps">إطار/ث</string>
+    <string name="diag_frame_time">زمن الإطار</string>
+    <string name="diag_memory_title">استهلاك الذاكرة</string>
+    <string name="diag_thermal_title">الحرارة والبطارية</string>
+    <string name="diag_benchmark_run">تشغيل فحص سريع للأنظمة</string>
+    <string name="diag_benchmark_running">جارٍ اختبار المشهد</string>
+    <string name="diag_benchmark_share">مشاركة التقرير</string>
+    <string name="diag_last_report">آخر تقرير اختبار</string>
+    <string name="diag_subsystems_title">حالة أنظمة المحرك الثمانية</string>
+    <string name="diag_subsystems_hint">اضغط لتبديل علامة التحقق أثناء اختبارك على الهاتف</string>
+    <string name="diag_arch_note_title">ملاحظة معمارية شفافة</string>
+    <string name="diag_arch_note_body">يعمل هذا الإصدار بمحرك OpenGL ES فوري متوافق مع هواتف Adreno وMali وXclipse لقياس الأداء الفعلي والتحقق من المشاهد واللعبة. يبقى فحص مخرجات Vulkan/C++20 ومستورد نماذج 3D الخارجية (.glb/.obj) في المرحلة القادمة.</string>
+    <string name="diag_status_pending">بانتظار الفحص</string>
+    <string name="diag_status_pass">ناجح</string>
+    <string name="diag_status_issue">يحتاج مراجعة</string>
+</resources>

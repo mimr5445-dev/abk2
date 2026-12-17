@@ -1,0 +1,8 @@
+{
+  "name": "Remix EnginePreview",
+  "description": "معاينة نواة محرك رسوم ومحاكاة ثلاثي الأبعاد على Android مع خمسة مشاهد اختبارية ولعبة Frontline Command التكتيكية ومراقبة حية للأداء والحرارة والذاكرة.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
