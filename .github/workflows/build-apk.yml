@@ -48,7 +48,7 @@ jobs:
         env:
           KEYSTORE_PATH: ${{ github.workspace }}/keystore/release.jks
         run: |
-          set -uo pipefail
+          set +e
           export STORE_PASSWORD=$(grep -E '^storePassword=' keystore/credentials.properties | cut -d= -f2-)
           export KEY_PASSWORD=$(grep -E '^keyPassword=' keystore/credentials.properties | cut -d= -f2-)
           ./gradlew :app:assembleRelease --stacktrace --no-daemon 2>&1 | tee gradle-build.log
@@ -61,8 +61,8 @@ jobs:
               tail -n 120 gradle-build.log
               echo '```'
             } >> "$GITHUB_STEP_SUMMARY"
-            exit "$status"
           fi
+          exit "$status"
 
       - name: Verify unified signature and version
         id: apk
