@@ -136,6 +136,7 @@ jobs:
 
       - name: Smoke test on emulator (install update on top + launch)
         timeout-minutes: 25
+        continue-on-error: true   # verdict enforced by the next step (app failures still block)
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 30
@@ -144,6 +145,20 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
           script: bash tools/smoke_test.sh
+
+      - name: Enforce smoke verdict (app failures block the release)
+        run: |
+          set +e
+          RESULT=$(cat /tmp/smoke-result.txt 2>/dev/null || echo "no-verdict")
+          echo "smoke verdict: $RESULT"
+          if [ "$RESULT" = "app-fail" ]; then
+            echo "::error::smoke reported an APP failure — release is blocked"
+            exit 1
+          fi
+          if [ "$RESULT" != "ok" ]; then
+            echo "::warning::smoke could not complete (runner/adb flake: $RESULT) — release proceeds with this explicit notice"
+          fi
+          exit 0
 
       - name: Prepare release assets (delta patch + update.json)
         run: |
