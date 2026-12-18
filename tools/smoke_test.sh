@@ -7,39 +7,44 @@
 #   3) launch the app and fail on any fatal crash
 #
 # Runs inside reactivecircus/android-emulator-runner (script step).
+# Every adb call is bounded with `timeout` so a stuck emulator can never
+# hang the pipeline.
 set -uo pipefail
 
 PKG="com.aistudio.enginepreview.k7m2rx.kcbvld"
 NEW_APK=$(ls app/build/outputs/apk/release/*.apk | head -n 1)
 
-adb wait-for-device
-adb shell input keyevent 82 > /dev/null 2>&1 || true
+if ! timeout 300 adb wait-for-device; then
+  echo "::error::smoke: emulator never came online (adb wait-for-device timed out)"
+  exit 1
+fi
+timeout 60 adb shell input keyevent 82 > /dev/null 2>&1 || true
 
 if ls prev/*.apk > /dev/null 2>&1; then
   BASE_APK=$(ls prev/*.apk | head -n 1)
   echo "== 1) install previous release: $BASE_APK =="
-  if ! adb install -r "$BASE_APK"; then
+  if ! timeout 300 adb install -r "$BASE_APK"; then
     echo "::error::smoke: failed to install the base (previous) APK"
     exit 1
   fi
 fi
 
 echo "== 2) install the new APK ON TOP (the update path) =="
-if ! adb install -r "$NEW_APK"; then
+if ! timeout 300 adb install -r "$NEW_APK"; then
   echo "::error::smoke: update-over-install FAILED — signature mismatch or broken package"
   exit 1
 fi
 
 echo "== 3) launch and watch for crashes =="
-adb logcat -c > /dev/null 2>&1 || true
-if ! adb shell am start -n "$PKG/com.example.MainActivity"; then
+timeout 60 adb logcat -c > /dev/null 2>&1 || true
+if ! timeout 60 adb shell am start -n "$PKG/com.example.MainActivity"; then
   echo "::error::smoke: launch intent failed"
   exit 1
 fi
 
 sleep 15
 
-adb logcat -d > /tmp/smoke-logcat.txt || true
+timeout 60 adb logcat -d > /tmp/smoke-logcat.txt || true
 
 if grep -q "FATAL EXCEPTION" /tmp/smoke-logcat.txt; then
   echo "::error::smoke: FATAL crash on launch"
@@ -47,7 +52,7 @@ if grep -q "FATAL EXCEPTION" /tmp/smoke-logcat.txt; then
   exit 1
 fi
 
-if ! adb shell pidof "$PKG" > /dev/null 2>&1; then
+if ! timeout 60 adb shell pidof "$PKG" > /dev/null 2>&1; then
   echo "::error::smoke: app process is not alive after launch"
   tail -n 80 /tmp/smoke-logcat.txt
   exit 1
