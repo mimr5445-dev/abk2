@@ -8,6 +8,7 @@ on:
     paths-ignore:
       - "**.md"
       - ".gitignore"
+      - "releases/**"
   workflow_dispatch:
 
 permissions:
@@ -173,3 +174,21 @@ jobs:
             app/build/outputs/apk/release/*.apk
           if-no-files-found: error
           retention-days: 90
+
+      - name: Snapshot release assets into repo
+        env:
+          PREV_APK: ${{ steps.prev.outputs.apk }}
+          PREV_TAG: ${{ steps.prev.outputs.tag }}
+        run: |
+          set +e
+          SNAP=releases/snapshot
+          rm -rf "$SNAP"
+          mkdir -p "$SNAP"
+          cp dist/* "$SNAP/"
+          if [ -n "$PREV_APK" ]; then cp "$PREV_APK" "$SNAP/base-${PREV_TAG}.apk"; fi
+          git add -A releases
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -m "chore(release): snapshot v${{ steps.ver.outputs.name }} artifacts"
+          git pull --rebase -q origin "${GITHUB_REF_NAME}"
+          git push -q origin "HEAD:${GITHUB_REF_NAME}"
+          echo "snapshot pushed to releases/snapshot/ on ${GITHUB_REF_NAME}"
