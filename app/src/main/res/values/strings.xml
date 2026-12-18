@@ -117,6 +117,8 @@
     <string name="updates_patch_applied">تم بناء التحديث من رقعة دلتا فوق تطبيقك الحالي — لن يتم إعادة تنزيل التطبيق كاملًا.</string>
     <string name="updates_full_downloaded">تم تنزيل حزمة التحديث الكاملة.</string>
     <string name="updates_install">تثبيت فوق التطبيق</string>
+    <string name="updates_manual_install">تثبيت يدوي عبر المثبّت</string>
+    <string name="updates_no_dialog">لم تظهر نافذة التثبيت؟ تثبيت يدوي</string>
     <string name="updates_installing">اتبع تعليمات المثبّت لإتمام التحديث…</string>
     <string name="updates_error_title">تعذّر إتمام التحديث</string>
     <string name="updates_retry">إعادة المحاولة</string>

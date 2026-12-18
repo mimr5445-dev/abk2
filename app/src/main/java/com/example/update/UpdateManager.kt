@@ -155,15 +155,31 @@ class UpdateManager(private val context: Context) {
                 apk.inputStream().use { input -> input.copyTo(output) }
                 session.fsync(output)
             }
+            // IMPORTANT: the PackageInstaller status receiver PendingIntent MUST
+            // be MUTABLE. The system delivers EXTRA_STATUS and the confirmation
+            // dialog (EXTRA_INTENT) through the send() fill-in intent, and
+            // FLAG_IMMUTABLE silently DROPS it — the install dialog would never
+            // appear and the update would look like it "did not install".
             val callback = PendingIntent.getBroadcast(
                 context,
                 0,
                 Intent(context, InstallResultReceiver::class.java),
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
             )
             session.commit(callback.intentSender)
-        } finally {
-            session.close()
+            // The system owns the committed session now — do not close it here.
+        } catch (e: Exception) {
+            try {
+                session.abandon()
+            } catch (_: Exception) {
+                // ignore
+            }
+            try {
+                session.close()
+            } catch (_: Exception) {
+                // ignore
+            }
+            throw e
         }
     }
 

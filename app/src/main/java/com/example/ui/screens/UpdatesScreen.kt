@@ -142,6 +142,14 @@ class UpdatesViewModel(application: Application) : AndroidViewModel(application)
             _state.value = UpdatesUiState.Error(result.exceptionOrNull()?.message ?: "error")
         }
     }
+
+    /** Fallback path: open the system installer dialog directly. */
+    fun installManually() {
+        val apk = readyApk ?: return
+        runCatching { manager.installWithSystemDialog(apk) }.onFailure {
+            _state.value = UpdatesUiState.Error(it.message ?: "error")
+        }
+    }
 }
 
 @Composable
@@ -236,7 +244,7 @@ fun UpdatesScreen(viewModel: UpdatesViewModel = viewModel()) {
             }
 
             is UpdatesUiState.ReadyToInstall -> {
-                ReadyCard(s, onInstall = viewModel::install)
+                ReadyCard(s, onInstall = viewModel::install, onManualInstall = viewModel::installManually)
             }
 
             is UpdatesUiState.Installing -> {
@@ -247,6 +255,9 @@ fun UpdatesScreen(viewModel: UpdatesViewModel = viewModel()) {
                 ) {
                     CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
                     Text(stringResource(R.string.updates_installing))
+                }
+                OutlinedButton(onClick = viewModel::installManually, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.updates_no_dialog))
                 }
             }
 
@@ -350,7 +361,11 @@ private fun DownloadingCard(state: UpdatesUiState.Downloading) {
 }
 
 @Composable
-private fun ReadyCard(state: UpdatesUiState.ReadyToInstall, onInstall: () -> Unit) {
+private fun ReadyCard(
+    state: UpdatesUiState.ReadyToInstall,
+    onInstall: () -> Unit,
+    onManualInstall: () -> Unit
+) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
@@ -372,6 +387,9 @@ private fun ReadyCard(state: UpdatesUiState.ReadyToInstall, onInstall: () -> Uni
             )
             Button(onClick = onInstall, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.updates_install))
+            }
+            OutlinedButton(onClick = onManualInstall, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.updates_manual_install))
             }
         }
     }
