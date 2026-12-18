@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "versionCode": 2,
+  "versionName": "1.0.1",
+  "tag": "v1.0.1",
+  "apk": {
+    "name": "EnginePreview-v1.0.1.apk",
+    "url": "https://github.com/mimr5445-dev/abk2/releases/download/v1.0.1/EnginePreview-v1.0.1.apk",
+    "sha256": "200f52f8f76f510138d82fbd43b3d02870b1a98861461ae9160169d1b7fd2860",
+    "size": 11672751
+  },
+  "patch": {
+    "name": "update-from-v1.0.0-to-v1.0.1.patch",
+    "url": "https://github.com/mimr5445-dev/abk2/releases/download/v1.0.1/update-from-v1.0.0-to-v1.0.1.patch",
+    "sha256": "23b399324ec6ac81997193c5c680261632ab9491814d8497d00285050d216357",
+    "size": 891226,
+    "baseSha256": "1bc96b1a154aaa0f8d20b629aaad80800747204ef5278a19e895a56d0cd59ea1",
+    "fromVersionName": "1.0.0"
+  }
+}
