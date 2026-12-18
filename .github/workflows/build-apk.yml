@@ -81,7 +81,8 @@ jobs:
           STOREPASS=$(grep -E '^storePassword=' keystore/credentials.properties | cut -d= -f2-)
           keytool -list -keystore keystore/release.jks -storepass "$STOREPASS" -alias upload > keytool.txt 2>&1
           cat keytool.txt
-          KTSIG=$(grep -i 'SHA256:' keytool.txt | head -n 1 | awk '{print $NF}' | tr -d ':' | tr '[:upper:]' '[:lower:]')
+          # SHA-256 fingerprint of the keystore certificate (DER) — matches apksigner digest
+          KTSIG=$(keytool -exportcert -keystore keystore/release.jks -storepass "$STOREPASS" -alias upload 2>/dev/null | sha256sum | awk '{print $1}')
           echo "APK cert : [$APKSIG]"
           echo "keystore : [$KTSIG]"
           {
