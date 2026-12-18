@@ -49,10 +49,14 @@ LAUNCH_OUT=$(timeout 60 adb shell am start -n "$PKG/com.example.MainActivity" 2>
 echo "$LAUNCH_OUT" | head -n 3 | sed 's/^/::notice::smoke-am: /'
 
 # First launch after install can take a while on slow emulators (dexopt) —
-# poll up to 120s instead of a single fixed check.
+# poll up to 120s. Also recover from transient adb drops (runner flake).
 FIRST_ALIVE=""
 for i in $(seq 1 24); do
   sleep 5
+  if ! timeout 30 adb get-state > /dev/null 2>&1; then
+    echo "adb blip at ~$((i * 5))s — reconnecting"
+    timeout 120 adb wait-for-device || true
+  fi
   if timeout 30 adb shell pidof "$PKG" > /dev/null 2>&1; then
     if [ -z "$FIRST_ALIVE" ]; then
       FIRST_ALIVE=$((i * 5))
@@ -65,8 +69,10 @@ done
 ADB_STATE=$(timeout 30 adb get-state 2>&1) || ADB_STATE="LOST"
 echo "::notice::smoke-adb: $ADB_STATE"
 if [ "$ADB_STATE" != "device" ]; then
-  echo "::error::smoke: adb connection lost mid-test — infrastructure flake, re-run the job"
-  exit 1
+  echo "adb still down — one more reconnect attempt"
+  timeout 180 adb wait-for-device || true
+  ADB_STATE=$(timeout 30 adb get-state 2>&1) || ADB_STATE="LOST"
+  echo "::notice::smoke-adb: $ADB_STATE"
 fi
 
 # what is on screen right now?
@@ -83,6 +89,10 @@ if grep -q "FATAL EXCEPTION" /tmp/smoke-logcat.txt /tmp/smoke-crash.txt 2>/dev/n
 fi
 
 if [ -z "$FIRST_ALIVE" ]; then
+  if [ "$ADB_STATE" != "device" ]; then
+    echo "::error::smoke: adb connection lost and never recovered — infrastructure flake, re-run the job"
+    exit 1
+  fi
   echo "::error::smoke: app never came up within 120s (slow boot or silent death)"
   grep -h -E "Fatal signal|SIGSEGV|SIGABRT|backtrace:|#0[0-9]|>>> .* <<<|AndroidRuntime|Process .* has died|am_kill|lowmemorykiller|ActivityManager|dex2oat" /tmp/smoke-crash.txt /tmp/smoke-logcat.txt 2>/dev/null | head -n 35 | sed 's/^/::error::smoke-log: /'
   exit 1
