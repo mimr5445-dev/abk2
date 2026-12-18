@@ -39,6 +39,9 @@ enum class AppTab(val route: String) {
     UPDATES("updates")
 }
 
+/** Performance presets applied over engine settings (particles / LOD / motion). */
+enum class PerfProfile { SAVER, BALANCED, TURBO }
+
 data class EngineUiState(
     val activeTab: AppTab = AppTab.PREVIEW,
     val settings: EngineSettings = EngineSettings(),
@@ -55,7 +58,10 @@ data class EngineUiState(
     val benchmarkProgress: BenchmarkProgress = BenchmarkProgress(),
     val lastReport: BenchmarkReport? = null,
     val availableUpdate: ReleaseUpdate? = null,
-    val updateCheckRunning: Boolean = false
+    val updateCheckRunning: Boolean = false,
+    val perfProfile: PerfProfile = PerfProfile.BALANCED,
+    val sessionStartMs: Long = System.currentTimeMillis(),
+    val sessionFrames: Long = 0L
 )
 
 class EngineViewModel(application: Application) : AndroidViewModel(application) {
@@ -82,8 +88,12 @@ class EngineViewModel(application: Application) : AndroidViewModel(application) 
         },
         onStatsSample = { stats ->
             _uiState.update { state ->
-                val history = (state.frameTimeHistoryMs + stats.frameTimeMs).takeLast(60)
-                state.copy(renderStats = stats, frameTimeHistoryMs = history)
+                val history = (state.frameTimeHistoryMs + stats.frameTimeMs).takeLast(180)
+                state.copy(
+                    renderStats = stats,
+                    frameTimeHistoryMs = history,
+                    sessionFrames = state.sessionFrames + 1
+                )
             }
         },
         onBattleSnapshot = { snapshot ->
@@ -154,6 +164,30 @@ class EngineViewModel(application: Application) : AndroidViewModel(application) 
     fun setCameraMode(mode: CameraMode) = updateSettings { it.copy(cameraMode = mode) }
     fun setParticleBudget(budget: Int) = updateSettings { it.copy(particleBudget = budget) }
     fun toggleTelemetryOverlay() = updateSettings { it.copy(showTelemetryOverlay = !it.showTelemetryOverlay) }
+
+    /** Applies a professional performance preset over the engine settings. */
+    fun setPerformanceProfile(profile: PerfProfile) {
+        _uiState.update { it.copy(perfProfile = profile) }
+        updateSettings { settings ->
+            when (profile) {
+                PerfProfile.SAVER -> settings.copy(
+                    particleBudget = 150,
+                    lodLevel = LodLevel.LOW,
+                    autoOrbit = false
+                )
+                PerfProfile.BALANCED -> settings.copy(
+                    particleBudget = 420,
+                    lodLevel = LodLevel.MEDIUM,
+                    autoOrbit = true
+                )
+                PerfProfile.TURBO -> settings.copy(
+                    particleBudget = 900,
+                    lodLevel = LodLevel.HIGH,
+                    autoOrbit = true
+                )
+            }
+        }
+    }
     fun setInspectorOpen(open: Boolean) = _uiState.update { it.copy(inspectorOpen = open) }
 
     fun resetCamera() = renderer.resetCamera()

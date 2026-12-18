@@ -121,6 +121,29 @@
     <string name="updates_error_title">تعذّر إتمام التحديث</string>
     <string name="updates_retry">إعادة المحاولة</string>
     <string name="updates_signature_note">يتحقق التطبيق من توقيع كل تحديث قبل التثبيت: يجب أن يطابق توقيع التطبيق الحالي، فيُثبَّت فوقه مباشرة وتبقى بياناتك محفوظة.</string>
+    <!-- Professional tools -->
+    <string name="diag_chart_waiting">افتح تبويب المعاينة لتسجيل منحنى الإطارات المباشر</string>
+    <string name="diag_chart_legend">الخط المتقطع الأخضر: 16.6ms (60 FPS)  •  الكهرماني: 33.3ms (30 FPS)  •  النقطة البرتقالية: آخر قياس</string>
+    <string name="diag_stat_avg">متوسط الزمن</string>
+    <string name="diag_stat_p95">أداء 95%</string>
+    <string name="diag_stat_min">الأسرع</string>
+    <string name="diag_stat_max">الأبطأ</string>
+    <string name="diag_profiles_title">أوضاع الأداء</string>
+    <string name="diag_profiles_desc">يتحكم في كثافة الجسيمات ومستوى التفاصيل والحركة التلقائية — مع اهتزاز خفيف عند الاختيار</string>
+    <string name="diag_profile_saver">توفير</string>
+    <string name="diag_profile_balanced">متوازن</string>
+    <string name="diag_profile_turbo">أداء قوي</string>
+    <string name="diag_session_title">إحصاءات الجلسة</string>
+    <string name="diag_session_duration">مدة الجلسة</string>
+    <string name="diag_session_frames">الإطارات المقدَّمة</string>
+    <string name="diag_session_avg_fps">متوسط الإطارات/ث</string>
+    <string name="diag_session_app">إصدار التطبيق</string>
+    <string name="hud_capture_screenshot">التقاط لقطة شاشة للمشهد</string>
+    <string name="screenshot_saved">تم حفظ اللقطة — اختر التطبيق لمشاركتها</string>
+    <string name="screenshot_failed">تعذر التقاط اللقطة</string>
+    <string name="screenshot_unsupported">التقاط الشاشة يتطلب أندرويد 8.0 فما فوق</string>
+
+    <!-- Update dialog -->
     <string name="updates_dialog_title">يتوفر تحديث جديد</string>
     <string name="updates_dialog_body">الإصدار %1$s جاهز — سيُثبَّت فوق التطبيق الحالي بنفس التوقيع ودون فقد البيانات. عند توفر رقعة دلتا يُنزَّل التحديث فقط بدل التطبيق كاملًا.</string>
     <string name="updates_dialog_go">فتح التحديثات</string>

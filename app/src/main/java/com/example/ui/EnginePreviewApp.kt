@@ -1,5 +1,6 @@
 package com.example.ui
 
+import android.app.Activity
 import android.content.Intent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -44,6 +45,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.R
 import com.example.ui.components.EngineViewport
+import com.example.ui.components.ScreenshotCapturer
 import com.example.ui.screens.BattleHudOverlay
 import com.example.ui.screens.DiagnosticsScreen
 import com.example.ui.screens.MissionSelectScreen
@@ -116,7 +118,10 @@ fun EnginePreviewApp(
                             onRoughnessChange = viewModel::setRoughness,
                             onCameraModeChange = viewModel::setCameraMode,
                             onParticleBudgetChange = viewModel::setParticleBudget,
-                            onTriggerExplosion = viewModel::triggerVfxExplosion
+                            onTriggerExplosion = viewModel::triggerVfxExplosion,
+                            onCaptureScreenshot = {
+                                (context as? Activity)?.let { ScreenshotCapturer.captureAndShare(it) }
+                            }
                         )
 
                         AppTab.FRONTLINE -> if (inBattle) {
@@ -152,7 +157,8 @@ fun EnginePreviewApp(
                                 }
                                 context.startActivity(Intent.createChooser(intent, null))
                             },
-                            onCycleSubsystem = viewModel::cycleSubsystemMark
+                            onCycleSubsystem = viewModel::cycleSubsystemMark,
+                            onSetPerfProfile = viewModel::setPerformanceProfile
                         )
 
                         AppTab.UPDATES -> UpdatesScreen()

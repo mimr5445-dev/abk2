@@ -29,6 +29,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.GridOn
@@ -92,6 +93,7 @@ fun PreviewScreenOverlay(
     onCameraModeChange: (CameraMode) -> Unit,
     onParticleBudgetChange: (Int) -> Unit,
     onTriggerExplosion: () -> Unit,
+    onCaptureScreenshot: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     BackHandler(enabled = state.inspectorOpen) {
@@ -132,6 +134,12 @@ fun PreviewScreenOverlay(
             )
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                HudCircleButton(
+                    icon = Icons.Filled.CameraAlt,
+                    contentDesc = stringResource(R.string.hud_capture_screenshot),
+                    tag = "capture_screenshot_button",
+                    onClick = onCaptureScreenshot
+                )
                 HudCircleButton(
                     icon = Icons.Filled.Refresh,
                     contentDesc = stringResource(R.string.hud_reset_camera),

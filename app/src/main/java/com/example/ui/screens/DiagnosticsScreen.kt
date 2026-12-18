@@ -31,6 +31,7 @@ import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Thermostat
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -44,17 +45,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.BuildConfig
 import com.example.R
 import com.example.engine.model.SubsystemId
 import com.example.engine.model.ThermalLevel
 import com.example.engine.model.VerificationMark
 import com.example.ui.EngineUiState
-import com.example.ui.components.FrameTimeSparkline
+import com.example.ui.PerfProfile
+import com.example.ui.components.PerformanceChart
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.RadarCyan
 import com.example.ui.theme.SignalAmber
@@ -68,6 +73,7 @@ fun DiagnosticsScreen(
     onRunBenchmark: () -> Unit,
     onShareReport: () -> Unit,
     onCycleSubsystem: (SubsystemId) -> Unit,
+    onSetPerfProfile: (PerfProfile) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val sys = state.systemTelemetry
@@ -209,35 +215,59 @@ fun DiagnosticsScreen(
                         )
                     }
                     Spacer(modifier = Modifier.height(12.dp))
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(82.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(MaterialTheme.colorScheme.background)
-                            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.6f), RoundedCornerShape(12.dp))
-                            .padding(8.dp)
-                    ) {
-                        if (state.frameTimeHistoryMs.size >= 2) {
-                            FrameTimeSparkline(
-                                samplesMs = state.frameTimeHistoryMs,
-                                showGuides = true,
-                                modifier = Modifier.fillMaxSize()
-                            )
-                        } else {
-                            Text(
-                                text = "افتح تبويب المعاينة لتسجيل منحنى الإطارات المباشر",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.align(Alignment.Center)
-                            )
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(4.dp))
+                    PerformanceChart(samplesMs = state.frameTimeHistoryMs)
+                }
+            }
+
+            // Performance profiles: presets over particles / LOD / motion
+            item {
+                DiagCard(title = stringResource(R.string.diag_profiles_title), icon = Icons.Filled.Tune) {
                     Text(
-                        text = "الخط الأخضر: 16.6ms (60 FPS)  •  الخط الكهرماني: 33.3ms (30 FPS)",
+                        text = stringResource(R.string.diag_profiles_desc),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        ProfileChip(
+                            label = stringResource(R.string.diag_profile_saver),
+                            selected = state.perfProfile == PerfProfile.SAVER,
+                            onClick = { onSetPerfProfile(PerfProfile.SAVER) },
+                            modifier = Modifier.weight(1f)
+                        )
+                        ProfileChip(
+                            label = stringResource(R.string.diag_profile_balanced),
+                            selected = state.perfProfile == PerfProfile.BALANCED,
+                            onClick = { onSetPerfProfile(PerfProfile.BALANCED) },
+                            modifier = Modifier.weight(1f)
+                        )
+                        ProfileChip(
+                            label = stringResource(R.string.diag_profile_turbo),
+                            selected = state.perfProfile == PerfProfile.TURBO,
+                            onClick = { onSetPerfProfile(PerfProfile.TURBO) },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+            }
+
+            // Session statistics & app identity
+            item {
+                DiagCard(title = stringResource(R.string.diag_session_title), icon = Icons.Filled.Info) {
+                    val durationMs = System.currentTimeMillis() - state.sessionStartMs
+                    val avgFps = if (durationMs > 0) state.sessionFrames * 1000f / durationMs else 0f
+                    HardwareLine(
+                        stringResource(R.string.diag_session_duration),
+                        "%02d:%02d".format(Locale.US, durationMs / 60000, (durationMs / 1000) % 60)
+                    )
+                    HardwareLine(stringResource(R.string.diag_session_frames), "%,d".format(Locale.US, state.sessionFrames))
+                    HardwareLine(stringResource(R.string.diag_session_avg_fps), "%.1f".format(Locale.US, avgFps))
+                    HardwareLine(
+                        stringResource(R.string.diag_session_app),
+                        "v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})"
                     )
                 }
             }
@@ -498,6 +528,44 @@ private fun HardwareLine(label: String, value: String) {
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurface,
             fontFamily = JetBrainsMonoFontFamily
+        )
+    }
+}
+
+@Composable
+private fun ProfileChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val haptics = LocalHapticFeedback.current
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(
+                if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
+                else MaterialTheme.colorScheme.background
+            )
+            .border(
+                width = if (selected) 1.5.dp else 1.dp,
+                color = if (selected) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.outline.copy(alpha = 0.6f),
+                shape = RoundedCornerShape(12.dp)
+            )
+            .clickable {
+                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                onClick()
+            }
+            .padding(vertical = 12.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+            color = if (selected) MaterialTheme.colorScheme.primary
+            else MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
