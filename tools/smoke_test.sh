@@ -23,14 +23,14 @@ timeout 60 adb shell input keyevent 82 > /dev/null 2>&1 || true
 if ls prev/*.apk > /dev/null 2>&1; then
   BASE_APK=$(ls prev/*.apk | head -n 1)
   echo "== 1) install previous release: $BASE_APK =="
-  if ! timeout 300 adb install -r "$BASE_APK"; then
+  if ! timeout 150 adb install -r "$BASE_APK"; then
     echo "::error::smoke: failed to install the base (previous) APK"
     exit 1
   fi
 fi
 
 echo "== 2) install the new APK ON TOP (the update path) =="
-if ! timeout 300 adb install -r "$NEW_APK"; then
+if ! timeout 150 adb install -r "$NEW_APK"; then
   echo "::error::smoke: update-over-install FAILED — signature mismatch or broken package"
   exit 1
 fi
@@ -48,16 +48,24 @@ LAUNCH_OUT=$(timeout 60 adb shell am start -n "$PKG/com.example.MainActivity" 2>
 }
 echo "$LAUNCH_OUT" | head -n 3 | sed 's/^/::notice::smoke-am: /'
 
-# First launch after install can take a while on slow emulators (dexopt) —
-# poll up to 120s. Also recover from transient adb drops (runner flake).
+# First launch after install can take a while on slow emulators (dexopt).
+# Hard budget: 6 minutes for this phase, even with adb reconnects.
+PHASE_DEADLINE=$((SECONDS + 360))
 FIRST_ALIVE=""
-for i in $(seq 1 24); do
+RECONNECTS=0
+i=0
+while [ "$SECONDS" -lt "$PHASE_DEADLINE" ]; do
+  i=$((i + 1))
   sleep 5
-  if ! timeout 30 adb get-state > /dev/null 2>&1; then
-    echo "adb blip at ~$((i * 5))s — reconnecting"
-    timeout 120 adb wait-for-device || true
+  if ! timeout 20 adb get-state > /dev/null 2>&1; then
+    if [ "$RECONNECTS" -lt 3 ]; then
+      RECONNECTS=$((RECONNECTS + 1))
+      echo "adb blip #${RECONNECTS} at ~$((i * 5))s — reconnecting"
+      timeout 45 adb wait-for-device || true
+    fi
+    continue
   fi
-  if timeout 30 adb shell pidof "$PKG" > /dev/null 2>&1; then
+  if timeout 20 adb shell pidof "$PKG" > /dev/null 2>&1; then
     if [ -z "$FIRST_ALIVE" ]; then
       FIRST_ALIVE=$((i * 5))
       echo "process alive at ~${FIRST_ALIVE}s"
@@ -66,14 +74,8 @@ for i in $(seq 1 24); do
 done
 
 # prove adb is still alive (a dropped adb connection looks exactly like a dead app)
-ADB_STATE=$(timeout 30 adb get-state 2>&1) || ADB_STATE="LOST"
+ADB_STATE=$(timeout 20 adb get-state 2>&1) || ADB_STATE="LOST"
 echo "::notice::smoke-adb: $ADB_STATE"
-if [ "$ADB_STATE" != "device" ]; then
-  echo "adb still down — one more reconnect attempt"
-  timeout 180 adb wait-for-device || true
-  ADB_STATE=$(timeout 30 adb get-state 2>&1) || ADB_STATE="LOST"
-  echo "::notice::smoke-adb: $ADB_STATE"
-fi
 
 # what is on screen right now?
 timeout 60 adb shell dumpsys activity activities 2>/dev/null | grep -E "topResumedActivity|mResumedActivity" | head -n 2 | sed 's/^/::notice::smoke-top: /'
@@ -93,7 +95,7 @@ if [ -z "$FIRST_ALIVE" ]; then
     echo "::error::smoke: adb connection lost and never recovered — infrastructure flake, re-run the job"
     exit 1
   fi
-  echo "::error::smoke: app never came up within 120s (slow boot or silent death)"
+  echo "::error::smoke: app never came up within the 6-minute window (slow boot or silent death)"
   grep -h -E "Fatal signal|SIGSEGV|SIGABRT|backtrace:|#0[0-9]|>>> .* <<<|AndroidRuntime|Process .* has died|am_kill|lowmemorykiller|ActivityManager|dex2oat" /tmp/smoke-crash.txt /tmp/smoke-logcat.txt 2>/dev/null | head -n 35 | sed 's/^/::error::smoke-log: /'
   exit 1
 fi
