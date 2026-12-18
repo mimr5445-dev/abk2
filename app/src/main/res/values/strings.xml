@@ -11,6 +11,7 @@
     <!-- Earth -->
     <string name="earth_loading">جارٍ تحميل نموذج الأرض الحقيقي من الإنترنت…</string>
     <string name="earth_error">تعذر تحميل نموذج الأرض — تحقق من اتصال الإنترنت</string>
+    <string name="earth_engine_error">محرك الرسوم ثلاثية الأبعاد غير مدعوم على هذا الجهاز</string>
     <string name="earth_retry">إعادة المحاولة</string>
     <string name="earth_hint">اسحب للتدوير • قرص للتقريب • ضغطتان للضبط</string>
 

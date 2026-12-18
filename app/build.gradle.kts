@@ -36,6 +36,12 @@ android {
     buildConfigField("String", "UPDATE_REPO", "\"mimr5445-dev/abk2\"")
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+    // Filament ships native libs for every ABI; keep only the ones our users
+    // and the CI emulator actually run (arm64 phones + x86_64 emulator).
+    ndk {
+      abiFilters += listOf("arm64-v8a", "x86_64")
+    }
   }
 
   // Do not remove or modify these signingConfigs. They are necessary for building, installing,
@@ -110,6 +116,9 @@ googleServices { missingGoogleServicesStrategy = MissingGoogleServicesStrategy.W
 dependencies {
   implementation(platform(libs.androidx.compose.bom))
   implementation(platform(libs.firebase.bom))
+  // Real-time PBR 3D engine (Google Filament) + its glTF 2.0 loader.
+  implementation("com.google.android.filament:filament-android:1.82.0")
+  implementation("com.google.android.filament:gltfio-android:1.82.0")
   // implementation(libs.accompanist.permissions)
   implementation(libs.androidx.activity.compose)
   // implementation(libs.androidx.camera.camera2)

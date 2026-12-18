@@ -1,12 +1,10 @@
 package com.example.ui.earth
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -38,9 +36,18 @@ fun EarthScreen(viewModel: EarthViewModel = viewModel()) {
     val context = LocalContext.current
     val state by viewModel.state.collectAsState()
 
-    LaunchedEffect(Unit) { viewModel.load(context) }
+    val earthView = remember { FilamentEarthView(context) }
 
-    val earthView = remember { EarthView(context) }
+    LaunchedEffect(Unit) {
+        earthView.onStatus = { msg ->
+            if (msg == "model-error") viewModel.fail("model")
+        }
+        if (!earthView.engineOk) {
+            viewModel.fail("\u0000engine")
+        } else {
+            viewModel.load(context)
+        }
+    }
 
     Box(modifier = Modifier.fillMaxSize()) {
         AndroidView(
@@ -49,7 +56,7 @@ fun EarthScreen(viewModel: EarthViewModel = viewModel()) {
         )
 
         LaunchedEffect(state) {
-            (state as? EarthUiState.Ready)?.let { earthView.setModel(it.model) }
+            (state as? EarthUiState.Ready)?.let { earthView.loadModel(it.modelFile) }
         }
 
         when (val s = state) {
@@ -74,6 +81,11 @@ fun EarthScreen(viewModel: EarthViewModel = viewModel()) {
             }
 
             is EarthUiState.Error -> {
+                val message = when {
+                    s.message == "\u0000engine" -> stringResource(R.string.earth_engine_error)
+                    s.message == "model" -> stringResource(R.string.earth_error)
+                    else -> s.message
+                }
                 Surface(
                     shape = RoundedCornerShape(14.dp),
                     color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
@@ -85,14 +97,9 @@ fun EarthScreen(viewModel: EarthViewModel = viewModel()) {
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Text(
-                            text = stringResource(R.string.earth_error),
+                            text = message,
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = s.message,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Button(onClick = { viewModel.retry(context) }) {
                             Icon(Icons.Filled.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))

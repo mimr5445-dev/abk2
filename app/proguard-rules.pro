@@ -38,3 +38,8 @@
 
 # Manifest entry points (also auto-kept by AAPT, kept here explicitly for safety)
 -keep class androidx.core.content.FileProvider { *; }
+
+# Filament engine + glTF loader are JNI-heavy: keep all native-facing classes
+-keep class com.google.android.filament.** { *; }
+-keep class com.google.android.filament.gltfio.** { *; }
+-dontwarn com.google.android.filament.**
