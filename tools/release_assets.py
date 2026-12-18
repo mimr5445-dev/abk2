@@ -106,6 +106,17 @@ def main():
         json.dump(manifest, f, ensure_ascii=False, indent=2)
         f.write("\n")
 
+    # checksums.txt lets users verify their download is complete and intact
+    # ("package invalid" on install is almost always a truncated download).
+    checksum_path = os.path.join(args.out, "checksums.txt")
+    with open(checksum_path, "w", encoding="utf-8") as f:
+        f.write("# SHA-256 checksums for EnginePreview %s (%s)\n" % (args.tag, args.version_name))
+        f.write("# verify download:  sha256sum <file>   must print the same hash\n")
+        for name in sorted(os.listdir(args.out)):
+            p = os.path.join(args.out, name)
+            if os.path.isfile(p) and name != "checksums.txt":
+                f.write("%s  %10d  %s\n" % (sha256_of(p), os.path.getsize(p), name))
+
     print("wrote:")
     for name in sorted(os.listdir(args.out)):
         print("  %s (%d bytes)" % (name, os.path.getsize(os.path.join(args.out, name))))

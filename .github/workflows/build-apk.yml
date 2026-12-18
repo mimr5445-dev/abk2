@@ -161,10 +161,24 @@ jobs:
         run: |
           set -euo pipefail
           TAG="v${{ steps.ver.outputs.name }}"
-          NOTES="تطبيق EnginePreview $TAG — versionCode ${{ steps.ver.outputs.code }}."
-          NOTES="$NOTES
-          - موقَّع بمفتاح التوقيع الموحد: يُثبَّت كتحديث فوق أي إصدار سابق بنفس التوقيع دون فقد البيانات.
-          - بعد أول تثبيت، يمكن للتطبيق تنزيل التحديث فقط (رقعة دلتا من ملف update-*.patch) وتوليده فوق النسخة الحالية بدل تنزيل التطبيق كاملًا.
+          read -r APK_SIZE APK_SHA PATCH_SIZE PATCH_SHA < <(python3 -c "
+          import json
+          d = json.load(open('dist/update.json'))
+          p = d.get('patch') or {}
+          print(d['apk']['size'], d['apk']['sha256'], p.get('size', '-'), p.get('sha256', '-'))
+          ")
+          NOTES="تطبيق EnginePreview $TAG — versionCode ${{ steps.ver.outputs.code }}.
+
+          ✅ حزمة التثبيت الكاملة: EnginePreview-v${{ steps.ver.outputs.name }}.apk
+          • الحجم: $APK_SIZE بايت
+          • SHA-256: $APK_SHA
+          • بعد التحميل تحقق من تطابق الهاش (انظر checksums.txt) — رسالة «الحزمة غير صالحة» تعني غالبًا تلفًا في التحميل.
+
+          🔄 التحديث فقط (رقعة دلتا): $PATCH_SIZE بايت (بدل $APK_SIZE)
+          • SHA-256: $PATCH_SHA
+
+          - موقَّع بمفتاح التوقيع الموحد v1+v2+v3: يُثبَّت كتحديث فوق أي إصدار سابق بنفس التوقيع دون فقد البيانات.
+          - بعد أول تثبيت، يفحص التطبيق التحديثات تلقائيًا ويُنزَّل التحديث فقط (رقعة دلتا) وتُطبَّق فوق النسخة الحالية بدل تنزيل التطبيق كاملًا.
           - المصدر الرسمي للتحديثات داخل التطبيق: update.json المرفق بهذا الإصدار."
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" dist/* --clobber
@@ -192,7 +206,10 @@ jobs:
           rm -rf "$SNAP"
           mkdir -p "$SNAP"
           cp dist/* "$SNAP/"
-          if [ -n "$PREV_APK" ]; then cp "$PREV_APK" "$SNAP/base-${PREV_TAG}.apk"; fi
+          if [ -n "$PREV_APK" ]; then
+            cp "$PREV_APK" "$SNAP/base-${PREV_TAG}.apk"
+            (cd "$SNAP" && sha256sum "base-${PREV_TAG}.apk" >> checksums.txt)
+          fi
           git add -A releases
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
             commit -m "chore(release): snapshot v${{ steps.ver.outputs.name }} artifacts"
