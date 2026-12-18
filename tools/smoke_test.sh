@@ -54,7 +54,9 @@ fi
 
 if ! timeout 60 adb shell pidof "$PKG" > /dev/null 2>&1; then
   echo "::error::smoke: app process is not alive after launch"
-  tail -n 80 /tmp/smoke-logcat.txt
+  # surface native-crash evidence as annotations (log storage is unreachable)
+  grep -E "Fatal signal|SIGSEGV|SIGABRT|backtrace:|#0[0-9]|>>> .* <<<|pid: .*tid:" /tmp/smoke-logcat.txt | head -n 30 | sed 's/^/::error::smoke-log: /'
+  tail -n 40 /tmp/smoke-logcat.txt
   exit 1
 fi
 

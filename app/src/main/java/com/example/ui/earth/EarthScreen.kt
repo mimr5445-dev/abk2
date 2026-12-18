@@ -39,26 +39,38 @@ fun EarthScreen(viewModel: EarthViewModel = viewModel()) {
     val context = LocalContext.current
     val state by viewModel.state.collectAsState()
 
-    val filamentView = remember { FilamentEarthView(context) }
+    // Filament's native engine can hard-crash inside GPU emulators (SwiftShader)
+    // where no try/catch can help — skip it there and use the stable renderer.
+    val isEmulator = remember {
+        val b = android.os.Build
+        b.HARDWARE.contains("ranchu") || b.HARDWARE.contains("goldfish") ||
+            b.HARDWARE.contains("vbox86") || b.FINGERPRINT.startsWith("generic") ||
+            b.FINGERPRINT.contains("emulator") || b.MODEL.contains("Emulator") ||
+            b.PRODUCT.contains("sdk_gphone") || b.PRODUCT == "google_sdk"
+    }
+
+    val filamentView = remember { if (isEmulator) null else FilamentEarthView(context) }
     val fallbackView = remember { EarthView(context) }
-    var usingFallback by remember { mutableStateOf(false) }
-    var engineDetail by remember { mutableStateOf<String?>(null) }
+    var usingFallback by remember { mutableStateOf(isEmulator) }
+    var engineDetail by remember { mutableStateOf(if (isEmulator) "emulator: stable renderer" else null) }
 
     LaunchedEffect(Unit) {
-        filamentView.onStatus = { msg ->
-            if (msg == "model-error") viewModel.fail("model")
-        }
-        if (!filamentView.engineOk) {
-            // Filament could not start on this device — use the stable GLES
-            // fallback renderer so the globe always shows.
-            engineDetail = filamentView.lastError
-            usingFallback = true
+        filamentView?.let { fv ->
+            fv.onStatus = { msg ->
+                if (msg == "model-error") viewModel.fail("model")
+            }
+            if (!fv.engineOk) {
+                // Filament could not start on this device — use the stable GLES
+                // fallback renderer so the globe always shows.
+                engineDetail = fv.lastError
+                usingFallback = true
+            }
         }
         viewModel.load(context)
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        if (usingFallback) {
+        if (usingFallback || filamentView == null) {
             AndroidView(factory = { fallbackView }, modifier = Modifier.fillMaxSize())
         } else {
             AndroidView(factory = { filamentView }, modifier = Modifier.fillMaxSize())
@@ -66,8 +78,9 @@ fun EarthScreen(viewModel: EarthViewModel = viewModel()) {
 
         LaunchedEffect(state) {
             (state as? EarthUiState.Ready)?.let { s ->
-                if (usingFallback) fallbackView.loadModel(s.modelFile)
-                else filamentView.loadModel(s.modelFile)
+                val fv = filamentView
+                if (usingFallback || fv == null) fallbackView.loadModel(s.modelFile)
+                else fv.loadModel(s.modelFile)
             }
         }
 

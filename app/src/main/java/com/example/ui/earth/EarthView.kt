@@ -367,8 +367,9 @@ internal class EarthRenderer : GLSurfaceView.Renderer {
         // power-of-two scale keeps REPEAT + mipmaps valid on GLES2
         val isPot = bmp.width > 0 && (bmp.width and (bmp.width - 1)) == 0 &&
             bmp.height > 0 && (bmp.height and (bmp.height - 1)) == 0
-        val scaled = if (isPot) bmp
-            else android.graphics.Bitmap.createScaledBitmap(bmp, 1024, 512, true)
+        // cap at 2048x1024: 4K textures can exhaust GPU memory on weak drivers
+        val scaled = if (isPot && bmp.width <= 2048) bmp
+            else android.graphics.Bitmap.createScaledBitmap(bmp, 2048, 1024, true)
         android.opengl.GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, scaled, 0)
         GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR_MIPMAP_LINEAR)
         GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR)
