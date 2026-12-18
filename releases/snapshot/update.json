@@ -1,21 +1,21 @@
 {
   "schema": 1,
-  "versionCode": 7,
-  "versionName": "1.0.6",
-  "tag": "v1.0.6",
+  "versionCode": 8,
+  "versionName": "1.0.7",
+  "tag": "v1.0.7",
   "apk": {
-    "name": "EnginePreview-v1.0.6.apk",
-    "url": "https://github.com/mimr5445-dev/abk2/releases/download/v1.0.6/EnginePreview-v1.0.6.apk",
-    "sha256": "c89c993e4e05bf6cf4e2b672875a8aedade88cdf186dd873011a4935242b8911",
-    "size": 1938906
+    "name": "EnginePreview-v1.0.7.apk",
+    "url": "https://github.com/mimr5445-dev/abk2/releases/download/v1.0.7/EnginePreview-v1.0.7.apk",
+    "sha256": "50326360fcf61f57c64323a2f9ec68b4f73866089fe11fc1b0506ac320be9ff2",
+    "size": 1938890
   },
   "patch": {
-    "name": "update-from-v1.0.5-to-v1.0.6.patch",
-    "url": "https://github.com/mimr5445-dev/abk2/releases/download/v1.0.6/update-from-v1.0.5-to-v1.0.6.patch",
-    "sha256": "79c9eea09b9931aca06543383e1a300f688008386713f072068a63344a359c9d",
-    "size": 948665,
-    "baseSha256": "ce420f2e2cf104aacd6267967268ebcd09af2030826419eb8bbf40249204b159",
-    "fromVersionName": "1.0.5",
-    "fromVersionCode": 6
+    "name": "update-from-v1.0.6-to-v1.0.7.patch",
+    "url": "https://github.com/mimr5445-dev/abk2/releases/download/v1.0.7/update-from-v1.0.6-to-v1.0.7.patch",
+    "sha256": "ba50e8ebda8b86005a222f0b38dc135456c3adf30b47016201dd44ab832a3006",
+    "size": 944406,
+    "baseSha256": "c89c993e4e05bf6cf4e2b672875a8aedade88cdf186dd873011a4935242b8911",
+    "fromVersionName": "1.0.6",
+    "fromVersionCode": 7
   }
 }
