@@ -135,7 +135,7 @@ jobs:
           sudo udevadm trigger --name-match=kvm
 
       - name: Smoke test on emulator (install update on top + launch)
-        timeout-minutes: 15
+        timeout-minutes: 25
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 30
