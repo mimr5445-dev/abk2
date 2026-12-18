@@ -79,7 +79,14 @@ object GltfLoader {
                 val arr = ByteArray(len)
                 binBuf.position(off)
                 binBuf.get(arr)
-                bitmaps.add(BitmapFactory.decodeByteArray(arr, 0, arr.size))
+                // decode at most 2048px wide: full 4K ARGB bitmaps exhaust
+                // memory on constrained devices/emulators
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeByteArray(arr, 0, arr.size, bounds)
+                var sample = 1
+                while (bounds.outWidth / sample > 2048) sample *= 2
+                val opts = BitmapFactory.Options().apply { inSampleSize = sample }
+                bitmaps.add(BitmapFactory.decodeByteArray(arr, 0, arr.size, opts))
             }
         }
 

@@ -37,26 +37,27 @@ fi
 
 echo "== 3) launch and watch for crashes =="
 timeout 60 adb logcat -c > /dev/null 2>&1 || true
+timeout 60 adb logcat -b crash -c > /dev/null 2>&1 || true
 if ! timeout 60 adb shell am start -n "$PKG/com.example.MainActivity"; then
   echo "::error::smoke: launch intent failed"
   exit 1
 fi
 
-sleep 15
-
+sleep 8
+timeout 60 adb logcat -b crash -d > /tmp/smoke-crash.txt 2>/dev/null || true
 timeout 60 adb logcat -d > /tmp/smoke-logcat.txt || true
+sleep 7
+timeout 60 adb logcat -b crash -d >> /tmp/smoke-crash.txt 2>/dev/null || true
 
-if grep -q "FATAL EXCEPTION" /tmp/smoke-logcat.txt; then
+if grep -q "FATAL EXCEPTION" /tmp/smoke-logcat.txt /tmp/smoke-crash.txt 2>/dev/null; then
   echo "::error::smoke: FATAL crash on launch"
-  grep -B 3 -A 30 "FATAL EXCEPTION" /tmp/smoke-logcat.txt | head -n 80
+  grep -h -B 3 -A 30 "FATAL EXCEPTION" /tmp/smoke-logcat.txt /tmp/smoke-crash.txt 2>/dev/null | head -n 60 | sed 's/^/::error::smoke-log: /'
   exit 1
 fi
 
 if ! timeout 60 adb shell pidof "$PKG" > /dev/null 2>&1; then
   echo "::error::smoke: app process is not alive after launch"
-  # surface native-crash evidence as annotations (log storage is unreachable)
-  grep -E "Fatal signal|SIGSEGV|SIGABRT|backtrace:|#0[0-9]|>>> .* <<<|pid: .*tid:" /tmp/smoke-logcat.txt | head -n 30 | sed 's/^/::error::smoke-log: /'
-  tail -n 40 /tmp/smoke-logcat.txt
+  grep -h -E "Fatal signal|SIGSEGV|SIGABRT|backtrace:|#0[0-9]|>>> .* <<<|AndroidRuntime|Process .* has died|am_kill|lowmemorykiller" /tmp/smoke-crash.txt /tmp/smoke-logcat.txt 2>/dev/null | head -n 35 | sed 's/^/::error::smoke-log: /'
   exit 1
 fi
 

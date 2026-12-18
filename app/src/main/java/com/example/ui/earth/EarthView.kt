@@ -157,6 +157,7 @@ internal class EarthRenderer : GLSurfaceView.Renderer {
     }
 
     override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
+      try {
         GLES20.glClearColor(0.012f, 0.018f, 0.045f, 1f)
         GLES20.glEnable(GLES20.GL_DEPTH_TEST)
         GLES20.glDisable(GLES20.GL_CULL_FACE)
@@ -184,6 +185,9 @@ internal class EarthRenderer : GLSurfaceView.Renderer {
         // re-upload after context loss
         currentModel?.let { uploadModel(it) }
         lastFrame = 0L
+      } catch (t: Throwable) {
+        android.util.Log.e("EarthView", "onSurfaceCreated failed", t)
+      }
     }
 
     override fun onSurfaceChanged(gl: GL10?, width: Int, height: Int) {
@@ -196,6 +200,7 @@ internal class EarthRenderer : GLSurfaceView.Renderer {
     private var viewportH = 1
 
     override fun onDrawFrame(gl: GL10?) {
+      try {
         pendingModel?.let {
             uploadModel(it)
             currentModel = it
@@ -257,6 +262,9 @@ internal class EarthRenderer : GLSurfaceView.Renderer {
             Matrix.rotateM(m, 0, Math.toDegrees(s.tumbleAngle.toDouble()).toFloat(), 1f, 0f, 0f)
             drawNode("sat${i + 1}", m, vp)
         }
+      } catch (t: Throwable) {
+        android.util.Log.e("EarthView", "render failed", t)
+      }
     }
 
     private fun drawNode(nodeName: String, model: FloatArray, vp: FloatArray) {
