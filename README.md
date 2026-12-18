@@ -48,3 +48,4 @@ git add -A && git commit -m "release: v1.0.3" && git push
 - [`UPDATE_SYSTEM.md`](UPDATE_SYSTEM.md) — كيف يعمل نظام التحديثات والدلتا كاملًا
 - [`keystore/README.md`](keystore/README.md) — توقيع موحّد لكل الإصدارات وتحذيراته
 - [`releases/snapshot/`](releases/snapshot/) — لقطة من أحدث حزم الإصدار (APK + رقعة + update.json)
+- [`skills/android-release-updates/SKILL.md`](skills/android-release-updates/SKILL.md) — **مهارة جاهزة**: أعطها لأي نموذج أو أضفها لأي مستودع ليبني أي تطبيق أندرويد بنفس نظام التحديثات (R8 فقط عند طلبه)
