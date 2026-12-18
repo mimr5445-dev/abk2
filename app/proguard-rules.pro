@@ -19,3 +19,22 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# ─────────────────────────────────────────────────────────────────
+# EnginePreview release rules (R8 shrink + obfuscate)
+# ─────────────────────────────────────────────────────────────────
+
+# Readable crash logs in the smoke test and in the field
+-keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile
+
+# The in-app update system must survive R8 untouched: it is the component
+# that downloads delta patches, verifies signatures and installs updates.
+-keep class com.example.update.** { *; }
+
+# ViewModels are instantiated reflectively by the default ViewModel factory
+-keepclassmembers class * extends androidx.lifecycle.ViewModel { <init>(...); }
+-keepclassmembers class * extends androidx.lifecycle.AndroidViewModel { <init>(...); }
+
+# Manifest entry points (also auto-kept by AAPT, kept here explicitly for safety)
+-keep class androidx.core.content.FileProvider { *; }

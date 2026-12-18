@@ -64,7 +64,11 @@ android {
   buildTypes {
     release {
       isCrunchPngs = false
-      isMinifyEnabled = false
+      // R8: strip unused code/resources (~50% smaller APK) and obfuscate.
+      // Guarded by keep rules in proguard-rules.pro + an emulator smoke test
+      // in CI that installs the update on top of the previous release.
+      isMinifyEnabled = true
+      isShrinkResources = true
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
       // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
       // AI Studio.
