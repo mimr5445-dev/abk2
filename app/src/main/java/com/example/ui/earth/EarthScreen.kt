@@ -31,7 +31,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.enginepreview.R
+import com.example.R
 
 @Composable
 fun EarthScreen(viewModel: EarthViewModel = viewModel()) {

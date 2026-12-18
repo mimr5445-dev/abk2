@@ -12,6 +12,8 @@ import com.example.gltf.GltfModel
 import com.example.gltf.GltfPrimitive
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.nio.FloatBuffer
+import java.nio.ShortBuffer
 import javax.microedition.khronos.egl.EGLConfig
 import javax.microedition.khronos.opengles.GL10
 import kotlin.math.cos
@@ -117,7 +119,7 @@ internal class EarthRenderer : GLSurfaceView.Renderer {
         private set
 
     private class DrawItem(
-        val vertex: FloatBuffer, val index: java.nio.ShortBuffer, val count: Int,
+        val vertex: FloatBuffer, val index: ShortBuffer, val count: Int,
         val textureId: Int, val color: FloatArray, val doubleSided: Boolean, val alphaBlend: Boolean
     )
 
