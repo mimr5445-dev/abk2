@@ -42,11 +42,13 @@ fun EarthScreen(viewModel: EarthViewModel = viewModel()) {
     // Filament's native engine can hard-crash inside GPU emulators (SwiftShader)
     // where no try/catch can help — skip it there and use the stable renderer.
     val isEmulator = remember {
-        val b = android.os.Build
-        b.HARDWARE.contains("ranchu") || b.HARDWARE.contains("goldfish") ||
-            b.HARDWARE.contains("vbox86") || b.FINGERPRINT.startsWith("generic") ||
-            b.FINGERPRINT.contains("emulator") || b.MODEL.contains("Emulator") ||
-            b.PRODUCT.contains("sdk_gphone") || b.PRODUCT == "google_sdk"
+        val hw = android.os.Build.HARDWARE
+        val fp = android.os.Build.FINGERPRINT
+        val model = android.os.Build.MODEL
+        val product = android.os.Build.PRODUCT
+        hw.contains("ranchu") || hw.contains("goldfish") || hw.contains("vbox86") ||
+            fp.startsWith("generic") || fp.contains("emulator") ||
+            model.contains("Emulator") || product.contains("sdk_gphone") || product == "google_sdk"
     }
 
     val filamentView = remember { if (isEmulator) null else FilamentEarthView(context) }
