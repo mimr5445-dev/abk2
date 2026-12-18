@@ -117,8 +117,8 @@ dependencies {
   implementation(platform(libs.androidx.compose.bom))
   implementation(platform(libs.firebase.bom))
   // Real-time PBR 3D engine (Google Filament) + its glTF 2.0 loader.
-  implementation("com.google.android.filament:filament-android:1.82.0")
-  implementation("com.google.android.filament:gltfio-android:1.82.0")
+  implementation("com.google.android.filament:filament-android:1.68.2")
+  implementation("com.google.android.filament:gltfio-android:1.68.2")
   // implementation(libs.accompanist.permissions)
   implementation(libs.androidx.activity.compose)
   // implementation(libs.androidx.camera.camera2)
