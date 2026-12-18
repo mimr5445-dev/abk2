@@ -70,36 +70,36 @@ jobs:
       - name: Verify unified signature and version
         id: apk
         run: |
-          set -euo pipefail
-          APK=$(ls app/build/outputs/apk/release/*.apk | head -n 1)
+          set +e
+          APK=$(ls app/build/outputs/apk/release/*.apk 2>/dev/null | head -n 1)
           echo "path=$APK" >> "$GITHUB_OUTPUT"
-
-          # 1) signature check: the APK MUST be signed with the unified release key
-          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)
-          "$APKSIGNER" verify --print-certs "$APK" | tee certs.txt
-          APKSIG=$(grep -m1 'Signer #1 certificate SHA-256 digest' certs.txt | awk '{print $NF}' | tr '[:upper:]' '[:lower:]')
+          APKSIGNER=$(find "${ANDROID_HOME:-/usr/local/lib/android/sdk}/build-tools" -name apksigner -type f 2>/dev/null | sort -V | tail -n 1)
+          echo "apksigner=$APKSIGNER"
+          "$APKSIGNER" verify --print-certs "$APK" > certs.txt 2>&1
+          cat certs.txt
+          APKSIG=$(grep -im1 'certificate SHA-256 digest' certs.txt | awk '{print $NF}' | tr '[:upper:]' '[:lower:]')
           STOREPASS=$(grep -E '^storePassword=' keystore/credentials.properties | cut -d= -f2-)
-          KTSIG=$(keytool -list -keystore keystore/release.jks -storepass "$STOREPASS" -alias upload 2>/dev/null \
-                  | grep -i 'SHA256:' | head -n 1 | awk '{print $NF}' | tr -d ':' | tr '[:upper:]' '[:lower:]')
-          echo "APK cert : $APKSIG"
-          echo "keystore : $KTSIG"
-          if [ "$APKSIG" != "$KTSIG" ]; then
-            echo "::error::APK is NOT signed with the unified release key — updates would not install on top!"
+          keytool -list -keystore keystore/release.jks -storepass "$STOREPASS" -alias upload > keytool.txt 2>&1
+          cat keytool.txt
+          KTSIG=$(grep -i 'SHA256:' keytool.txt | head -n 1 | awk '{print $NF}' | tr -d ':' | tr '[:upper:]' '[:lower:]')
+          echo "APK cert : [$APKSIG]"
+          echo "keystore : [$KTSIG]"
+          {
+            echo '#### 🔏 التحقق من التوقيع الموحد'
+            echo '```'
+            cat certs.txt
+            echo '```'
+            echo "keystore fingerprint: $KTSIG"
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ -z "$APKSIG" ] || [ -z "$KTSIG" ] || [ "$APKSIG" != "$KTSIG" ]; then
+            echo "::error::signature verification FAILED (apk='$APKSIG' keystore='$KTSIG')"
             exit 1
           fi
-
-          # 2) version sanity
-          if command -v aapt >/dev/null 2>&1 || AAPT=$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort -V | tail -n 1); then
-            BADGING=$("${AAPT:-aapt}" dump badging "$APK" || true)
-            echo "$BADGING" | grep -o "versionCode='[^']*'" || true
-            echo "$BADGING" | grep -o "versionName='[^']*'" || true
+          # version sanity (non-fatal)
+          AAPT=$(find "${ANDROID_HOME:-/usr/local/lib/android/sdk}/build-tools" -name aapt -type f 2>/dev/null | sort -V | tail -n 1)
+          if [ -n "$AAPT" ]; then
+            "$AAPT" dump badging "$APK" 2>/dev/null | grep -oE "version( Code|Name)='[^']*'" || true
           fi
-          {
-            echo '#### ✅ التوقيع موحّد'
-            echo "\`\`\`"
-            echo "certificate SHA-256: $APKSIG"
-            echo "\`\`\`"
-          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Find previous release (delta base)
         id: prev
