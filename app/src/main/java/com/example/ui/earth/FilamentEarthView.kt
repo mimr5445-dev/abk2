@@ -88,6 +88,16 @@ class FilamentEarthView(context: Context) : SurfaceView(context) {
         Sat(2.05f, 0.22f, 3.6f, 4.2f, kepler(2.05f), 0.28f)
     )
 
+    // ---- render loop (declared before init so the first frame is queued) ----
+    private val choreographer = Choreographer.getInstance()
+    private val frameCallback = object : Choreographer.FrameCallback {
+        override fun doFrame(frameTimeNanos: Long) {
+            if (destroyed) return
+            choreographer.postFrameCallback(this)
+            renderFrame(frameTimeNanos)
+        }
+    }
+
     init {
         try {
             Filament.init()
@@ -257,16 +267,6 @@ class FilamentEarthView(context: Context) : SurfaceView(context) {
             MotionEvent.ACTION_CANCEL -> dragging = false
         }
         return true
-    }
-
-    // ---- render loop ----
-    private val choreographer = Choreographer.getInstance()
-    private val frameCallback = object : Choreographer.FrameCallback {
-        override fun doFrame(frameTimeNanos: Long) {
-            if (destroyed) return
-            choreographer.postFrameCallback(this)
-            renderFrame(frameTimeNanos)
-        }
     }
 
     private fun renderFrame(frameTimeNanos: Long) {
