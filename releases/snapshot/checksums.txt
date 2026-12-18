@@ -1,0 +1,6 @@
+# SHA-256 checksums for EnginePreview v1.0.3 (1.0.3)
+# verify download:  sha256sum <file>   must print the same hash
+1a4be344dd28761dca88f477f21c3b7bb54d9f8d1ab78f560fc4fb90ddbe5716    11686766  EnginePreview-v1.0.3.apk
+38e699ea639b9124d1013f487442c089246f9c81047f81bbc3f3bb7605868680     2992491  update-from-v1.0.2-to-v1.0.3.patch
+bbf15a71ec7e82b79708dc73344fdf26ea4ce9196246f9b02f7313c52153cb65         768  update.json
+aee345500178bc44b489d3f7ceb3aaabfe2b6dc93ff7b6458ef544fb24991e3f  base-v1.0.2.apk
