@@ -43,11 +43,21 @@ if ! timeout 60 adb shell am start -n "$PKG/com.example.MainActivity"; then
   exit 1
 fi
 
-sleep 8
+# First launch after install can take a while on slow emulators (dexopt) —
+# poll up to 90s instead of a single fixed check.
+FIRST_ALIVE=""
+for i in $(seq 1 18); do
+  sleep 5
+  if timeout 30 adb shell pidof "$PKG" > /dev/null 2>&1; then
+    if [ -z "$FIRST_ALIVE" ]; then
+      FIRST_ALIVE=$((i * 5))
+      echo "process alive at ~${FIRST_ALIVE}s"
+    fi
+  fi
+done
+
 timeout 60 adb logcat -b crash -d > /tmp/smoke-crash.txt 2>/dev/null || true
 timeout 60 adb logcat -d > /tmp/smoke-logcat.txt || true
-sleep 7
-timeout 60 adb logcat -b crash -d >> /tmp/smoke-crash.txt 2>/dev/null || true
 
 if grep -q "FATAL EXCEPTION" /tmp/smoke-logcat.txt /tmp/smoke-crash.txt 2>/dev/null; then
   echo "::error::smoke: FATAL crash on launch"
@@ -55,10 +65,16 @@ if grep -q "FATAL EXCEPTION" /tmp/smoke-logcat.txt /tmp/smoke-crash.txt 2>/dev/n
   exit 1
 fi
 
+if [ -z "$FIRST_ALIVE" ]; then
+  echo "::error::smoke: app never came up within 90s (slow boot or silent death)"
+  grep -h -E "Fatal signal|SIGSEGV|SIGABRT|backtrace:|#0[0-9]|>>> .* <<<|AndroidRuntime|Process .* has died|am_kill|lowmemorykiller|ActivityManager" /tmp/smoke-crash.txt /tmp/smoke-logcat.txt 2>/dev/null | head -n 35 | sed 's/^/::error::smoke-log: /'
+  exit 1
+fi
+
 if ! timeout 60 adb shell pidof "$PKG" > /dev/null 2>&1; then
-  echo "::error::smoke: app process is not alive after launch"
+  echo "::error::smoke: app was alive at ~${FIRST_ALIVE}s but died afterwards (crash loop?)"
   grep -h -E "Fatal signal|SIGSEGV|SIGABRT|backtrace:|#0[0-9]|>>> .* <<<|AndroidRuntime|Process .* has died|am_kill|lowmemorykiller" /tmp/smoke-crash.txt /tmp/smoke-logcat.txt 2>/dev/null | head -n 35 | sed 's/^/::error::smoke-log: /'
   exit 1
 fi
 
-echo "SMOKE TEST OK — update-over install + launch are healthy"
+echo "SMOKE TEST OK — update-over install + launch are healthy (up at ~${FIRST_ALIVE}s)"
