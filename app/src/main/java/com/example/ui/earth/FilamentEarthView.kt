@@ -50,6 +50,10 @@ class FilamentEarthView(context: Context) : SurfaceView(context) {
     var engineOk = false
         private set
 
+    /** Technical detail of the initialization failure (stage + exception). */
+    var lastError: String? = null
+        private set
+
     private var engine: Engine? = null
     private var renderer: Renderer? = null
     private var scene: Scene? = null
@@ -99,10 +103,15 @@ class FilamentEarthView(context: Context) : SurfaceView(context) {
     }
 
     init {
+        var stage = "init"
         try {
             Filament.init()
-            val eng = Engine.create()
+            stage = "engine"
+            // explicit OpenGL backend — auto-picking Vulkan breaks on some
+            // Android 12 GPU drivers (e.g. Exynos/Mali)
+            val eng = Engine.create(Engine.Backend.OPENGL)
             engine = eng
+            stage = "renderer"
             renderer = eng.createRenderer()
             scene = eng.createScene()
             view = eng.createView()
@@ -134,6 +143,7 @@ class FilamentEarthView(context: Context) : SurfaceView(context) {
             scene?.addEntity(sunEntity)
             scene?.addEntity(fillEntity)
 
+            stage = "ui-helper"
             val helper = UiHelper(UiHelper.ContextErrorPolicy.DONT_CHECK)
             uiHelper = helper
             helper.renderCallback = object : UiHelper.RendererCallback {
@@ -161,6 +171,7 @@ class FilamentEarthView(context: Context) : SurfaceView(context) {
             }
             helper.attachTo(this)
 
+            stage = "gltfio"
             val provider = UbershaderProvider(eng)
             materialProvider = provider
             assetLoader = AssetLoader(eng, provider, EntityManager.get())
@@ -168,6 +179,7 @@ class FilamentEarthView(context: Context) : SurfaceView(context) {
             engineOk = true
         } catch (t: Throwable) {
             // e.g. emulator without a working GLES3 driver — report instead of crash
+            lastError = "$stage: ${t.javaClass.simpleName}: ${t.message}"
             onStatus?.invoke("engine-error")
         }
 

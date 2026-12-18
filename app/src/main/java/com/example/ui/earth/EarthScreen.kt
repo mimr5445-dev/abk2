@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -20,7 +21,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -36,27 +39,36 @@ fun EarthScreen(viewModel: EarthViewModel = viewModel()) {
     val context = LocalContext.current
     val state by viewModel.state.collectAsState()
 
-    val earthView = remember { FilamentEarthView(context) }
+    val filamentView = remember { FilamentEarthView(context) }
+    val fallbackView = remember { EarthView(context) }
+    var usingFallback by remember { mutableStateOf(false) }
+    var engineDetail by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
-        earthView.onStatus = { msg ->
+        filamentView.onStatus = { msg ->
             if (msg == "model-error") viewModel.fail("model")
         }
-        if (!earthView.engineOk) {
-            viewModel.fail("\u0000engine")
-        } else {
-            viewModel.load(context)
+        if (!filamentView.engineOk) {
+            // Filament could not start on this device — use the stable GLES
+            // fallback renderer so the globe always shows.
+            engineDetail = filamentView.lastError
+            usingFallback = true
         }
+        viewModel.load(context)
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        AndroidView(
-            factory = { earthView },
-            modifier = Modifier.fillMaxSize()
-        )
+        if (usingFallback) {
+            AndroidView(factory = { fallbackView }, modifier = Modifier.fillMaxSize())
+        } else {
+            AndroidView(factory = { filamentView }, modifier = Modifier.fillMaxSize())
+        }
 
         LaunchedEffect(state) {
-            (state as? EarthUiState.Ready)?.let { earthView.loadModel(it.modelFile) }
+            (state as? EarthUiState.Ready)?.let { s ->
+                if (usingFallback) fallbackView.loadModel(s.modelFile)
+                else filamentView.loadModel(s.modelFile)
+            }
         }
 
         when (val s = state) {
@@ -101,6 +113,13 @@ fun EarthScreen(viewModel: EarthViewModel = viewModel()) {
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.Bold
                         )
+                        engineDetail?.let {
+                            Text(
+                                text = it,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                         Button(onClick = { viewModel.retry(context) }) {
                             Icon(Icons.Filled.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
                             Text(
@@ -113,19 +132,48 @@ fun EarthScreen(viewModel: EarthViewModel = viewModel()) {
             }
 
             is EarthUiState.Ready -> {
-                Surface(
-                    shape = RoundedCornerShape(50),
-                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
+                Column(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .padding(bottom = 14.dp)
+                        .fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Row(modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp)) {
-                        Text(
-                            text = stringResource(R.string.earth_hint),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
+                    if (usingFallback) {
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.92f)
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.earth_fallback),
+                                    style = MaterialTheme.typography.labelMedium
+                                )
+                                engineDetail?.let {
+                                    Text(
+                                        text = it,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f)
+                    ) {
+                        Row(modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp)) {
+                            Text(
+                                text = stringResource(R.string.earth_hint),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
                     }
                 }
             }
