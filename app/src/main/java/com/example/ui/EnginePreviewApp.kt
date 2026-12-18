@@ -17,6 +17,7 @@ import androidx.compose.material.icons.outlined.Analytics
 import androidx.compose.material.icons.outlined.MilitaryTech
 import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material.icons.outlined.ViewInAr
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -27,6 +28,7 @@ import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -58,6 +60,30 @@ fun EnginePreviewApp(
     val inBattle = state.activeTab == AppTab.FRONTLINE && state.activeMission != null
     val showViewport = state.activeTab == AppTab.PREVIEW || inBattle
     val showChromeNav = !inBattle
+
+    // تنبيه التحديث التلقائي: يظهر مرة عند توفر إصدار جديد فوق النسخة الحالية
+    state.availableUpdate?.let { update ->
+        AlertDialog(
+            onDismissRequest = viewModel::dismissUpdatePrompt,
+            title = { Text(stringResource(R.string.updates_dialog_title)) },
+            text = {
+                Text(stringResource(R.string.updates_dialog_body, update.versionName))
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    viewModel.dismissUpdatePrompt()
+                    viewModel.selectTab(AppTab.UPDATES)
+                }) {
+                    Text(stringResource(R.string.updates_dialog_go))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = viewModel::dismissUpdatePrompt) {
+                    Text(stringResource(R.string.updates_dialog_later))
+                }
+            }
+        )
+    }
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {

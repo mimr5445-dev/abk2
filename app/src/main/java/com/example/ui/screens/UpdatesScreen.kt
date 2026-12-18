@@ -77,6 +77,11 @@ class UpdatesViewModel(application: Application) : AndroidViewModel(application)
 
     val currentVersionName: String get() = manager.currentVersionName
 
+    init {
+        // فحص تلقائي عند فتح تبويب التحديثات
+        check()
+    }
+
     fun check() {
         if (_state.value is UpdatesUiState.Checking) return
         viewModelScope.launch {

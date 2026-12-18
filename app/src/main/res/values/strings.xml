@@ -121,4 +121,8 @@
     <string name="updates_error_title">تعذّر إتمام التحديث</string>
     <string name="updates_retry">إعادة المحاولة</string>
     <string name="updates_signature_note">يتحقق التطبيق من توقيع كل تحديث قبل التثبيت: يجب أن يطابق توقيع التطبيق الحالي، فيُثبَّت فوقه مباشرة وتبقى بياناتك محفوظة.</string>
+    <string name="updates_dialog_title">يتوفر تحديث جديد</string>
+    <string name="updates_dialog_body">الإصدار %1$s جاهز — سيُثبَّت فوق التطبيق الحالي بنفس التوقيع ودون فقد البيانات. عند توفر رقعة دلتا يُنزَّل التحديث فقط بدل التطبيق كاملًا.</string>
+    <string name="updates_dialog_go">فتح التحديثات</string>
+    <string name="updates_dialog_later">لاحقًا</string>
 </resources>

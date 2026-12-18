@@ -19,6 +19,8 @@ import com.example.engine.model.RenderStats
 import com.example.engine.model.SubsystemId
 import com.example.engine.model.SystemTelemetry
 import com.example.engine.model.VerificationMark
+import com.example.update.ReleaseUpdate
+import com.example.update.UpdateManager
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -51,12 +53,15 @@ data class EngineUiState(
     val battleSnapshot: BattleSnapshot = BattleSnapshot(),
     val subsystemMarks: Map<SubsystemId, VerificationMark> = emptyMap(),
     val benchmarkProgress: BenchmarkProgress = BenchmarkProgress(),
-    val lastReport: BenchmarkReport? = null
+    val lastReport: BenchmarkReport? = null,
+    val availableUpdate: ReleaseUpdate? = null,
+    val updateCheckRunning: Boolean = false
 )
 
 class EngineViewModel(application: Application) : AndroidViewModel(application) {
     private val telemetryCollector = TelemetryCollector(application)
     private val store = VerificationStore(application)
+    private val updateManager = UpdateManager(application)
     private var benchmarkJob: Job? = null
 
     private val _uiState = MutableStateFlow(
@@ -98,6 +103,27 @@ class EngineViewModel(application: Application) : AndroidViewModel(application) 
                 delay(1200L)
             }
         }
+        // فحص التحديثات تلقائيًا عند فتح التطبيق: التحديث يُثبَّت فوق التطبيق
+        // بنفس التوقيع، ويُنزَّل التحديث فقط (رقعة دلتا) متى أمكن.
+        checkForUpdates()
+    }
+
+    fun checkForUpdates() {
+        if (_uiState.value.updateCheckRunning) return
+        _uiState.update { it.copy(updateCheckRunning = true) }
+        viewModelScope.launch {
+            val result = runCatching { updateManager.checkForUpdate() }
+            _uiState.update { state ->
+                state.copy(
+                    availableUpdate = result.getOrNull() ?: state.availableUpdate,
+                    updateCheckRunning = false
+                )
+            }
+        }
+    }
+
+    fun dismissUpdatePrompt() {
+        _uiState.update { it.copy(availableUpdate = null) }
     }
 
     fun selectTab(tab: AppTab) {

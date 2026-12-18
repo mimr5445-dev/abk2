@@ -111,15 +111,19 @@ jobs:
           set +e
           CUR_TAG="v${{ steps.ver.outputs.name }}"
           PREV_TAG=$(gh release list --limit 30 --exclude-drafts --exclude-pre-releases \
-            --json tagName,publishedAt --jq 'sort_by(.publishedAt) | last | .tagName // empty' 2>/dev/null)
-          if [ -n "$PREV_TAG" ] && [ "$PREV_TAG" != "$CUR_TAG" ]; then
+            --json tagName,publishedAt --jq 'sort_by(.publishedAt) | reverse | .[].tagName' \
+            | grep -vx "$CUR_TAG" | head -n 1)
+          if [ -n "$PREV_TAG" ]; then
             mkdir -p prev
             gh release download "$PREV_TAG" --pattern '*.apk' --dir prev 2>/dev/null
+            gh release download "$PREV_TAG" --pattern 'update.json' --dir prev 2>/dev/null
             PREV_APK=$(ls prev/*.apk 2>/dev/null | head -n 1)
+            PREV_CODE=$(python3 -c "import json;print(json.load(open('prev/update.json'))['versionCode'])" 2>/dev/null)
             if [ -n "$PREV_APK" ]; then
               echo "tag=$PREV_TAG" >> "$GITHUB_OUTPUT"
               echo "apk=$PREV_APK" >> "$GITHUB_OUTPUT"
-              echo "### 🧩 قاعدة الدلتا: $PREV_TAG" >> "$GITHUB_STEP_SUMMARY"
+              echo "code=$PREV_CODE" >> "$GITHUB_OUTPUT"
+              echo "### 🧩 قاعدة الدلتا: $PREV_TAG (versionCode ${PREV_CODE:-?})" >> "$GITHUB_STEP_SUMMARY"
             fi
           fi
           exit 0
@@ -135,6 +139,9 @@ jobs:
                 --out dist)
           if [ -n "${{ steps.prev.outputs.apk }}" ]; then
             ARGS+=(--old "${{ steps.prev.outputs.apk }}" --old-tag "${{ steps.prev.outputs.tag }}")
+            if [ -n "${{ steps.prev.outputs.code }}" ]; then
+              ARGS+=(--old-version-code "${{ steps.prev.outputs.code }}")
+            fi
           fi
           python3 tools/release_assets.py "${ARGS[@]}"
           {
