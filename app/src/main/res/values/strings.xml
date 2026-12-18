@@ -1,11 +1,18 @@
 <resources>
-    <string name="app_name">EnginePreview</string>
+    <string name="app_name">الكرة الأرضية</string>
 
     <!-- Navigation -->
+    <string name="nav_earth">الأرض</string>
     <string name="nav_preview">المعاينة</string>
     <string name="nav_frontline">القيادة</string>
     <string name="nav_diagnostics">التشخيص</string>
     <string name="nav_updates">التحديثات</string>
+
+    <!-- Earth -->
+    <string name="earth_loading">جارٍ تحميل نموذج الأرض الحقيقي من الإنترنت…</string>
+    <string name="earth_error">تعذر تحميل نموذج الأرض — تحقق من اتصال الإنترنت</string>
+    <string name="earth_retry">إعادة المحاولة</string>
+    <string name="earth_hint">اسحب للتدوير • قرص للتقريب • ضغطتان للضبط</string>
 
     <!-- Viewport HUD -->
     <string name="hud_toggle_stats">إظهار أو إخفاء مخطط الأداء</string>

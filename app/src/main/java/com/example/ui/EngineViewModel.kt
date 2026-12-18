@@ -33,6 +33,7 @@ import java.util.Date
 import java.util.Locale
 
 enum class AppTab(val route: String) {
+    EARTH("earth"),
     PREVIEW("preview"),
     FRONTLINE("frontline"),
     DIAGNOSTICS("diagnostics"),
@@ -43,7 +44,7 @@ enum class AppTab(val route: String) {
 enum class PerfProfile { SAVER, BALANCED, TURBO }
 
 data class EngineUiState(
-    val activeTab: AppTab = AppTab.PREVIEW,
+    val activeTab: AppTab = AppTab.EARTH,
     val settings: EngineSettings = EngineSettings(),
     val inspectorOpen: Boolean = false,
     val gpu: GpuCapabilities = GpuCapabilities(),
